@@ -2,7 +2,6 @@ import React from 'react';
 import {
   FileSpreadsheet,
   LayoutDashboard,
-  HardDrive,
   Settings,
   ShoppingBasket,
   UsersRound,
@@ -10,6 +9,8 @@ import {
   WalletCards,
   Archive,
   FileStack,
+  Cloud,
+  CreditCard,
 } from 'lucide-react';
 
 export default function WorkspaceSidebar({ activeView, onNavigate, workspaceMode = 'business' }) {
@@ -20,6 +21,7 @@ export default function WorkspaceSidebar({ activeView, onNavigate, workspaceMode
     { id: 'payments', label: 'Payments', icon: WalletCards },
     { id: 'organizer', label: 'Organizer', icon: Archive },
     { id: 'generator', label: 'Invoice Generator', icon: FileSpreadsheet },
+    { id: 'subscription', label: 'Subscription', icon: CreditCard },
   ];
   const modeItems = workspaceMode === 'retail'
     ? [{ id: 'retail', label: 'Retail billing', icon: ShoppingBasket }]
@@ -60,10 +62,10 @@ export default function WorkspaceSidebar({ activeView, onNavigate, workspaceMode
       </nav>
       <div className="workspace-sidebar-footer">
         <div className="workspace-local-card">
-          <HardDrive size={17} />
+          <Cloud size={17} />
           <span>
-            <strong>Stored in this browser</strong>
-            <small>Billing data is not synced yet</small>
+            <strong>Cloud workspace</strong>
+            <small>Billing data syncs to your account</small>
           </span>
         </div>
         <button

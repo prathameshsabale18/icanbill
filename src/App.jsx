@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useCallback, useEffect, useContext } from 'react';
 import InvoiceForm from './components/InvoiceForm';
 import Dashboard from './components/Dashboard';
 import OverviewDashboard from './components/OverviewDashboard';
@@ -20,6 +20,8 @@ import { getTodayInvoiceDate } from './utils/invoiceDates';
 import { localData } from './localDataClient';
 import download from 'downloadjs';
 import AuthGate from './components/AuthGate';
+import { SubscriptionContext } from './components/SubscriptionContext';
+import SubscriptionDashboard from './components/SubscriptionDashboard';
 import { supabase } from './supabaseClient';
 import {
   Download,
@@ -63,6 +65,7 @@ const generateNextInvoiceNumber = async () => {
 };
 
 function InvoiceWorkspace() {
+  const subscriptionAccess = useContext(SubscriptionContext);
   const [workspaceMode, setWorkspaceMode] = useState(() => (
     localStorage.getItem('workspace_mode') === 'retail' ? 'retail' : 'business'
   ));
@@ -72,7 +75,7 @@ function InvoiceWorkspace() {
   const [activeTab, setActiveTab] = useState(() => {
     const savedTab = localStorage.getItem('billing_mvp_active_tab');
     const restoredTab = savedTab === 'dashboard' ? 'overview' : savedTab || 'overview';
-    const availableTabs = ['overview', 'user', 'clients', 'billing', 'payments', 'organizer', 'generator', 'settings', 'retail', 'purchase-orders', 'quotations'];
+    const availableTabs = ['overview', 'user', 'clients', 'billing', 'payments', 'organizer', 'generator', 'settings', 'subscription', 'retail', 'purchase-orders', 'quotations'];
     if (!availableTabs.includes(restoredTab)) return 'overview';
     if (workspaceMode === 'business' && restoredTab === 'retail') return 'overview';
     if (workspaceMode === 'retail' && restoredTab === 'purchase-orders') return 'overview';
@@ -559,6 +562,7 @@ function InvoiceWorkspace() {
     billing: 'Billing',
     generator: 'Invoice generator',
     settings: 'Settings',
+    subscription: 'Subscription',
     retail: 'Retail billing',
     'purchase-orders': 'Purchase orders',
     payments: 'Payments',
@@ -779,6 +783,17 @@ function InvoiceWorkspace() {
             workspaceMode={workspaceMode}
             onWorkspaceModeChange={changeWorkspaceMode}
             onNavigate={navigateToTab}
+          />
+
+        ) : activeTab === 'subscription' ? (
+
+          <SubscriptionDashboard
+            subscription={subscriptionAccess.subscription}
+            onRedeemCode={subscriptionAccess.redeemCode}
+            error={subscriptionAccess.error}
+            submitting={subscriptionAccess.submitting}
+            onNavigate={navigateToTab}
+            workspaceMode={workspaceMode}
           />
 
         ) : activeTab === 'retail' ? (

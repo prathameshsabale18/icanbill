@@ -1,0 +1,363 @@
+.pricing-page {
+  min-height: 100vh;
+  padding: 24px clamp(18px, 5vw, 72px) 48px;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(27, 165, 184, .12), transparent 42%),
+    #f7fafc;
+  color: #172033;
+}
+
+.pricing-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.pricing-brand,
+.pricing-eyebrow {
+  color: #087d73;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+}
+
+.pricing-sign-in {
+  border: 1px solid #d6e3e5;
+  border-radius: 8px;
+  background: #fff;
+  color: #087d73;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pricing-intro {
+  max-width: 760px;
+  margin: 76px auto 34px;
+  text-align: center;
+}
+
+.pricing-intro h1 {
+  max-width: 700px;
+  margin: 12px auto;
+  color: #172033;
+  font-size: clamp(30px, 5vw, 46px);
+  letter-spacing: -1.6px;
+  line-height: 1.08;
+}
+
+.pricing-intro p,
+.pricing-note {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.pricing-intro p {
+  max-width: 590px;
+  margin: 0 auto;
+}
+
+.pricing-currency {
+  display: inline-flex;
+  gap: 4px;
+  margin-top: 24px;
+  padding: 4px;
+  border: 1px solid #e0e8ed;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.pricing-currency button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  padding: 9px 13px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pricing-currency button.selected {
+  background: #e8f7f6;
+  color: #087d73;
+}
+
+.pricing-cycle {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 18px;
+}
+
+.pricing-cycle button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #64748b;
+  padding: 6px 2px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pricing-cycle button.selected {
+  border-bottom-color: #087d73;
+  color: #087d73;
+}
+
+.pricing-table-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 16px 44px rgba(27, 51, 65, .07);
+}
+
+.pricing-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.pricing-table th,
+.pricing-table td {
+  padding: 20px 22px;
+  border-bottom: 1px solid #edf1f4;
+  vertical-align: middle;
+}
+
+.pricing-table thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.pricing-table .selected-cycle {
+  background: #f0faf8;
+}
+
+.pricing-table tbody tr:last-child th,
+.pricing-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pricing-table tbody th {
+  min-width: 185px;
+}
+
+.pricing-plan-name,
+.pricing-plan-description {
+  display: block;
+}
+
+.pricing-plan-name {
+  color: #172033;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pricing-plan-description {
+  margin-top: 5px;
+  color: #8290a1;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.pricing-table td strong {
+  color: #172033;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.pricing-period {
+  display: block;
+  margin-top: 3px;
+  color: #8290a1;
+  font-size: 11px;
+}
+
+.pricing-trial {
+  color: #087d73;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pricing-cta {
+  border: 1px solid #cfe0e0;
+  border-radius: 8px;
+  background: #fff;
+  color: #087d73;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pricing-cta.featured {
+  border-color: #087d73;
+  background: #087d73;
+  color: #fff;
+}
+
+.pricing-cta:hover,
+.pricing-sign-in:hover {
+  filter: brightness(.97);
+}
+
+.pricing-note {
+  max-width: 620px;
+  margin: 18px auto 0;
+  text-align: center;
+  font-size: 12px;
+}
+
+.pricing-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .pricing-page {
+    padding: 18px 14px 32px;
+  }
+
+  .pricing-intro {
+    margin: 48px auto 26px;
+  }
+
+  .pricing-intro h1 {
+    font-size: clamp(30px, 9vw, 38px);
+    letter-spacing: -1.1px;
+  }
+
+  .pricing-intro p {
+    font-size: 13px;
+  }
+
+  .pricing-currency {
+    max-width: 100%;
+  }
+
+  .pricing-currency button {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .pricing-table-wrap {
+    overflow: visible;
+  }
+
+  .pricing-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .pricing-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .pricing-table tbody {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .pricing-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+  }
+
+  .pricing-table tbody th {
+    grid-column: 1 / -1;
+    min-width: 0;
+    background: #f8fafc;
+  }
+
+  .pricing-table tbody td {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .pricing-table tbody td::before {
+    content: attr(data-label);
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+  }
+
+  .pricing-table tbody td:nth-of-type(3),
+  .pricing-table tbody td:nth-of-type(4) {
+    grid-column: 1 / -1;
+  }
+
+  .pricing-table tbody td:nth-of-type(3) {
+    align-items: center;
+  }
+
+  .pricing-table tbody td:nth-of-type(4) {
+    align-items: stretch;
+  }
+
+  .pricing-table tbody td:nth-of-type(4) .pricing-cta {
+    width: 100%;
+  }
+
+  .pricing-currency button {
+    padding: 9px 10px;
+    font-size: 11px;
+  }
+
+  .pricing-table tbody th,
+  .pricing-table tbody td {
+    padding: 14px;
+  }
+
+  .pricing-table td strong {
+    font-size: 17px;
+  }
+
+  .pricing-note {
+    font-size: 11px;
+  }
+}
+
+.pricing-page button:focus-visible {
+  outline: 3px solid rgba(8, 125, 115, .35);
+  outline-offset: 3px;
+}

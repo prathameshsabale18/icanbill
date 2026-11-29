@@ -884,12 +884,13 @@ export default function InvoiceForm({
 
           ) : (
 
-            <table
-              className="items-table"
-              style={{
-                fontSize: '14px'
-              }}
-            >
+            <div className="items-table-wrap">
+              <table
+                className="items-table"
+                style={{
+                  fontSize: '14px'
+                }}
+              >
 
               <thead>
 
@@ -975,7 +976,7 @@ export default function InvoiceForm({
 
                         {/* DESCRIPTION */}
 
-                        <td>
+                        <td data-label="Description">
 
                           <textarea
                             className="form-control"
@@ -1004,7 +1005,7 @@ export default function InvoiceForm({
 
                         {/* HSN */}
 
-                        <td>
+                        <td data-label="HSN">
 
                           <input
                             type="text"
@@ -1030,7 +1031,7 @@ export default function InvoiceForm({
 
                         {/* TOTAL SQFT / NOS */}
 
-                        <td>
+                        <td data-label="Total sqft / nos">
                           {isSqftItem(item) ? (
                             <input
                               type="number"
@@ -1069,7 +1070,7 @@ export default function InvoiceForm({
 
                         {/* QTY AND UOM */}
 
-                        <td>
+                        <td data-label="Quantity">
                           <div
                             style={{
                               display: 'flex',
@@ -1121,7 +1122,7 @@ export default function InvoiceForm({
 
                         {/* RATE */}
 
-                        <td>
+                        <td data-label="Rate (₹)">
 
                           <input
                             type="number"
@@ -1148,6 +1149,7 @@ export default function InvoiceForm({
                         {/* AMOUNT */}
 
                         <td
+                          data-label="Amount"
                           style={{
                             fontWeight: 600,
                             fontSize: '14px',
@@ -1163,7 +1165,7 @@ export default function InvoiceForm({
 
                         {/* DELETE */}
 
-                        <td>
+                        <td data-label="Actions">
 
                           <button
                             className="btn-icon"
@@ -1184,7 +1186,8 @@ export default function InvoiceForm({
 
               </tbody>
 
-            </table>
+              </table>
+            </div>
 
           )}
 

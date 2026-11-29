@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getDeviceSessionIds, localData } from '../localDataClient';
 import { supabase } from '../supabaseClient';
+import { SUBSCRIPTION_PLANS } from '../data/subscriptionPlans';
+import { SubscriptionContext } from './SubscriptionContext';
+import SubscriptionPricing from './SubscriptionPricing';
 
-async function establishAccountAccess(userId, deviceId, replaceOldestDevice) {
+async function establishAccountAccess(userId, deviceId, tabId, replaceOldestDevice) {
   const { error: organizationError } = await supabase.rpc('ensure_current_organization');
   if (organizationError) throw new Error(organizationError.message);
 
@@ -11,6 +14,12 @@ async function establishAccountAccess(userId, deviceId, replaceOldestDevice) {
     p_replace_oldest: replaceOldestDevice,
   });
   if (claimError) throw new Error(claimError.message);
+
+  const { error: deviceSessionError } = await supabase.rpc('claim_device_session', {
+    p_device_id: deviceId,
+    p_tab_id: tabId,
+  });
+  if (deviceSessionError) throw new Error(deviceSessionError.message);
 
   const { data: subscription, error: statusError } = await supabase.rpc('get_subscription_status', {
     p_device_id: deviceId,
@@ -45,7 +54,8 @@ export default function AuthGate({ children }) {
   const [deviceLimitReached, setDeviceLimitReached] = useState(false);
   const [accessAttempt, setAccessAttempt] = useState(0);
   const [subscription, setSubscription] = useState(null);
-  const [mode, setMode] = useState('sign-in');
+  const [mode, setMode] = useState('welcome');
+  const [trialSelection, setTrialSelection] = useState(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [activationCode, setActivationCode] = useState('');
@@ -100,15 +110,17 @@ export default function AuthGate({ children }) {
     let mounted = true;
     let heartbeat;
     let deviceId;
+    let tabId;
     const replaceOldestDevice = replaceOldestDeviceRef.current;
     replaceOldestDeviceRef.current = false;
 
     const activateSession = async () => {
       if (!mounted) return;
-      deviceId = getDeviceSessionIds().deviceId;
+      ({ deviceId, tabId } = getDeviceSessionIds());
       const { subscription: currentSubscription, migration } = await establishAccountAccess(
         sessionUserId,
         deviceId,
+        tabId,
         replaceOldestDevice
       );
       if (!mounted) return;
@@ -121,6 +133,12 @@ export default function AuthGate({ children }) {
 
       heartbeat = window.setInterval(async () => {
         try {
+          const { error: deviceSessionError } = await supabase.rpc('claim_device_session', {
+            p_device_id: deviceId,
+            p_tab_id: tabId,
+          });
+          if (deviceSessionError) throw new Error(deviceSessionError.message);
+
           const { data, error: statusError } = await supabase.rpc('get_subscription_status', {
             p_device_id: deviceId,
           });
@@ -171,25 +189,34 @@ export default function AuthGate({ children }) {
         return;
       }
 
-      if (!activationCode.trim()) {
-        throw new Error('invalid activation key');
-      }
+      const isTrialSignup = mode === 'trial-sign-up';
+      if (!isTrialSignup && !activationCode.trim()) throw new Error('invalid activation key');
       const { error: signUpError } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
-          data: { activation_code: activationCode.trim() },
+          data: isTrialSignup
+            ? {
+              subscription_plan: trialSelection.planId,
+              subscription_currency: trialSelection.currency,
+              subscription_billing_cycle: trialSelection.billingCycle,
+            }
+            : { activation_code: activationCode.trim() },
         },
       });
       if (signUpError) {
-        const isInvalidActivationKey = signUpError.message === 'Database error saving new user'
-          || /activation code/i.test(signUpError.message);
+        const isInvalidActivationKey = !isTrialSignup && (
+          signUpError.message === 'Database error saving new user'
+          || /activation code/i.test(signUpError.message)
+        );
         throw new Error(isInvalidActivationKey ? 'invalid activation key' : signUpError.message);
       }
       setMode('sign-in');
       setPassword('');
       setActivationCode('');
-      setNotice('Account created. Check your email to confirm your account, then sign in.');
+      setNotice(isTrialSignup
+        ? 'Your 7-day free trial is ready. Check your email to confirm your account, then sign in.'
+        : 'Account created. Check your email to confirm your account, then sign in.');
     } catch (submitError) {
       setError(submitError.message);
     } finally {
@@ -204,32 +231,40 @@ export default function AuthGate({ children }) {
     setAccessAttempt(attempt => attempt + 1);
   };
 
-  const redeemCode = async event => {
-    event.preventDefault();
+  const redeemSubscriptionCode = async code => {
     setError('');
     setNotice('');
     setSubmitting(true);
     try {
       const { deviceId } = getDeviceSessionIds();
       const { data, error: redeemError } = await supabase.rpc('redeem_subscription_code', {
-        p_code: activationCode.trim(),
+        p_code: code.trim(),
         p_device_id: deviceId,
       });
       if (redeemError) throw redeemError;
       const migration = await localData.migrateLegacyData(session.user.id);
-      setSubscription({
+      setSubscription(current => ({
+        ...current,
         active: true,
+        status: 'active',
         ends_at: data.ends_at,
         days_remaining: Math.ceil((new Date(data.ends_at).getTime() - Date.now()) / 86400000),
         expiry_reminder_due: false,
-      });
+      }));
       setActivationCode('');
       setNotice(migration.warning || 'Subscription renewed for 30 days.');
+      return true;
     } catch (redeemError) {
       setError(redeemError.message);
+      return false;
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const redeemCode = async event => {
+    event.preventDefault();
+    await redeemSubscriptionCode(activationCode);
   };
 
   const signOut = async () => {
@@ -252,11 +287,11 @@ export default function AuthGate({ children }) {
           <div style={brandStyle}>ICANBILL</div>
           <h1 style={headingStyle}>Device limit reached</h1>
           <p style={descriptionStyle}>
-            This subscription already has two registered browser profiles. You can replace the
-            least recently used profile with this one.
+            This subscription is already active on another browser or device. You can replace
+            that browser profile with this one.
           </p>
           <button type="button" onClick={replaceOldestDevice} style={primaryButton}>
-            Replace oldest device and continue
+            Replace active device and continue
           </button>
           <button type="button" onClick={signOut} style={secondaryButton}>Sign out</button>
         </div>
@@ -265,21 +300,98 @@ export default function AuthGate({ children }) {
   }
 
   if (!session) {
+    if (mode === 'welcome') {
+      return (
+        <div style={pageStyle}>
+          <section style={cardStyle}>
+            <div style={brandStyle}>ICANBILL</div>
+            <h1 style={headingStyle}>How would you like to get started?</h1>
+            <p style={descriptionStyle}>
+              Choose the option that matches your account. You can sign in to an existing workspace at any time.
+            </p>
+            <div style={accessChoicesStyle}>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setNotice('');
+                  setMode('sign-up');
+                }}
+                style={accessChoiceSecondaryStyle}
+              >
+                <strong>I have an activation code</strong>
+                <span>Set up your account using the code you received.</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setNotice('');
+                  setMode('pricing');
+                }}
+                style={accessChoicePrimaryStyle}
+              >
+                <strong>Start a 7-day free trial</strong>
+                <span>Choose a plan, then create your account. No payment is taken during the trial.</span>
+              </button>
+            </div>
+            <button type="button" onClick={() => setMode('sign-in')} style={secondaryButton}>
+              Already have an account? Sign in
+            </button>
+          </section>
+        </div>
+      );
+    }
+
+    if (mode === 'pricing') {
+      return (
+        <SubscriptionPricing
+          onStartTrial={(planId, currency, billingCycle) => {
+            setTrialSelection({ planId, currency, billingCycle });
+            setError('');
+            setNotice('');
+            setMode('trial-sign-up');
+          }}
+          onSignIn={() => {
+            setError('');
+            setNotice('');
+            setMode('sign-in');
+          }}
+        />
+      );
+    }
+
+    const trialPlan = SUBSCRIPTION_PLANS.find(plan => plan.id === trialSelection?.planId);
     return (
       <div style={pageStyle}>
         <form onSubmit={submit} style={cardStyle}>
           <div style={brandStyle}>ICANBILL</div>
           <h1 style={headingStyle}>
-            {mode === 'sign-in' ? 'Sign in to your workspace' : 'Activate your account'}
+            {mode === 'sign-in'
+              ? 'Sign in to your workspace'
+              : mode === 'trial-sign-up'
+                ? 'Start your 7-day free trial'
+                : 'Activate your account'}
           </h1>
           <p style={descriptionStyle}>
             {mode === 'sign-in'
-              ? 'Sign in with the email address used when your subscription was activated.'
-              : 'Create your password after payment using the activation code we provided.'}
+              ? 'Sign in with your account email and password to open your iCanBill workspace.'
+              : mode === 'trial-sign-up'
+                ? `Create your account to start the ${trialPlan?.name || 'selected'} plan trial. No payment is taken during the trial.`
+                : 'Enter the activation code and the email address it was issued to.'}
           </p>
+          {mode === 'trial-sign-up' && (
+            <div style={selectedPlanStyle}>
+              <strong>{trialPlan?.name || 'Selected plan'}</strong>
+              <span>
+                {trialSelection?.currency === 'USD' ? 'International · USD' : 'India · INR'}
+                {' · '}{trialSelection?.billingCycle === 'annual' ? 'Annual' : 'Monthly'} · 7 days free
+              </span>
+            </div>
+          )}
           {mode === 'sign-up' && (
             <label style={fieldStyle}>
-              Paid activation code
+              Activation code
               <input
                 required
                 value={activationCode}
@@ -290,7 +402,7 @@ export default function AuthGate({ children }) {
             </label>
           )}
           <label style={fieldStyle}>
-            Email
+            Work email
             <input
               required
               type="email"
@@ -301,7 +413,7 @@ export default function AuthGate({ children }) {
             />
           </label>
           <label style={fieldStyle}>
-            Password
+            {mode === 'sign-in' ? 'Password' : 'Create a password'}
             <input
               required
               type="password"
@@ -315,19 +427,30 @@ export default function AuthGate({ children }) {
           {error && <div role="alert" style={errorStyle}>{error}</div>}
           {notice && <div role="status" style={noticeStyle}>{notice}</div>}
           <button type="submit" disabled={submitting} style={primaryButton}>
-            {submitting ? 'Please wait…' : mode === 'sign-in' ? 'Sign in' : 'Activate and create password'}
+            {submitting
+              ? 'Please wait…'
+              : mode === 'sign-in'
+                ? 'Sign in'
+                : mode === 'trial-sign-up'
+                  ? 'Create account and start trial'
+                  : 'Activate and create password'}
           </button>
           <button
             type="button"
             onClick={() => {
               setError('');
               setNotice('');
-              setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in');
+              setMode(mode === 'sign-in' ? 'welcome' : 'sign-in');
             }}
             style={secondaryButton}
           >
-            {mode === 'sign-in' ? 'Have a paid activation code? Create your account' : 'Already activated? Sign in'}
+            {mode === 'sign-in' ? 'Back to access options' : 'Already have an account? Sign in'}
           </button>
+          {mode === 'trial-sign-up' && (
+            <button type="button" onClick={() => setMode('pricing')} style={secondaryButton}>
+              Choose a different plan
+            </button>
+          )}
         </form>
       </div>
     );
@@ -348,9 +471,9 @@ export default function AuthGate({ children }) {
       <div style={pageStyle}>
         <form onSubmit={redeemCode} style={cardStyle}>
           <div style={brandStyle}>ICANBILL</div>
-          <h1 style={headingStyle}>Subscription ended</h1>
+          <h1 style={headingStyle}>Trial or subscription ended</h1>
           <p style={descriptionStyle}>
-            Your workspace is locked. Renew for 30 days with a new activation code issued after payment.
+            Your workspace is locked. Enter a paid activation code to renew for 30 days. Online plan checkout is not enabled yet.
           </p>
           <label style={fieldStyle}>
             Renewal code
@@ -381,8 +504,21 @@ export default function AuthGate({ children }) {
           Renew now to keep using iCanBill without interruption.
         </div>
       )}
+      {subscription.status === 'trialing' && (
+        <div role="status" style={reminderStyle}>
+          Your 7-day {subscription.plan_code || ''} trial has {subscription.days_remaining} day{subscription.days_remaining === 1 ? '' : 's'} remaining.
+        </div>
+      )}
       {notice && <div role="status" style={noticeStyle}>{notice}</div>}
-      {children}
+      <SubscriptionContext.Provider value={{
+        subscription,
+        redeemCode: redeemSubscriptionCode,
+        notice,
+        error,
+        submitting,
+      }}>
+        {children}
+      </SubscriptionContext.Provider>
     </>
   );
 }
@@ -431,6 +567,45 @@ const descriptionStyle = {
   color: '#687486',
   fontSize: '13px',
   lineHeight: 1.5,
+};
+const selectedPlanStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: '12px',
+  marginBottom: '16px',
+  padding: '12px',
+  border: '1px solid #d6e8e5',
+  borderRadius: '9px',
+  background: '#f4fbf9',
+  color: '#087d73',
+  fontSize: '12px',
+};
+const accessChoicesStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+  gap: '10px',
+  margin: '20px 0 12px',
+};
+const accessChoiceStyle = {
+  display: 'grid',
+  gap: '7px',
+  minHeight: '100px',
+  padding: '15px',
+  borderRadius: '10px',
+  textAlign: 'left',
+  cursor: 'pointer',
+};
+const accessChoicePrimaryStyle = {
+  ...accessChoiceStyle,
+  border: '1px solid #087d73',
+  background: '#087d73',
+  color: '#fff',
+};
+const accessChoiceSecondaryStyle = {
+  ...accessChoiceStyle,
+  border: '1px solid #d9e2e8',
+  background: '#fff',
+  color: '#172033',
 };
 const fieldStyle = {
   display: 'grid',
