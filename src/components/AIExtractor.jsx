@@ -9,10 +9,14 @@ export default function AIExtractor({ onExtractedData }) {
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [creditBalance, setCreditBalance] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
     localStorage.removeItem('billing_mvp_gemini_key');
+    supabase.rpc('get_ai_credit_balance').then(({ data }) => {
+      if (data) setCreditBalance(data);
+    });
   }, []);
 
   const processFile = async file => {
@@ -54,6 +58,8 @@ export default function AIExtractor({ onExtractedData }) {
         throw new Error('The extraction service returned an invalid response.');
       }
       onExtractedData(data.extractedData);
+      const { data: updatedBalance } = await supabase.rpc('get_ai_credit_balance');
+      if (updatedBalance) setCreditBalance(updatedBalance);
     } catch (extractError) {
       setError(extractError.message || 'Could not extract purchase order details.');
     } finally {
@@ -139,6 +145,13 @@ export default function AIExtractor({ onExtractedData }) {
         <div className="error-banner" style={{ marginTop: '10px' }} role="alert">
           <AlertCircle size={15} style={{ flexShrink: 0 }} />
           <span>{error}</span>
+        </div>
+      )}
+      {creditBalance && (
+        <div role="status" style={{ marginTop: 8, color: '#687486', fontSize: 12 }}>
+          AI credits: {creditBalance.included_remaining} included
+          {creditBalance.purchased_remaining > 0 ? ` + ${creditBalance.purchased_remaining} purchased` : ''}
+          {' · '}resets {new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(new Date(creditBalance.period_ends_at))}
         </div>
       )}
     </div>

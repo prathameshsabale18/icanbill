@@ -4,9 +4,43 @@ import { supabase } from '../supabaseClient';
 import { SUBSCRIPTION_PLANS } from '../data/subscriptionPlans';
 import { SubscriptionContext } from './SubscriptionContext';
 import SubscriptionPricing from './SubscriptionPricing';
+import SubscriptionDashboard from './SubscriptionDashboard';
+
+function isMissingRpc(error, name) {
+  return error?.code === 'PGRST202'
+    || new RegExp(`Could not find the function public\\.${name}`, 'i').test(error?.message || '');
+}
+
+function legacyBusiness(organizationId, subscription) {
+  return [{
+    organization_id: organizationId,
+    business_name: 'Current business',
+    member_role: 'owner',
+    permissions: {},
+    plan_code: subscription?.plan_code || null,
+    subscription_status: subscription?.status || 'active',
+    starts_at: subscription?.starts_at || null,
+    ends_at: subscription?.ends_at || null,
+    billing_cycle: subscription?.billing_cycle || null,
+    currency: subscription?.currency || null,
+    is_current: true,
+    read_only: Boolean(subscription?.read_only),
+  }];
+}
+
+async function getBusinesses(deviceId, organizationId, subscription) {
+  const { data, error } = await supabase.rpc('get_my_businesses', {
+    p_device_id: deviceId,
+  });
+  if (!error) return data || [];
+  if (isMissingRpc(error, 'get_my_businesses')) {
+    return legacyBusiness(organizationId, subscription);
+  }
+  throw new Error(error.message);
+}
 
 async function establishAccountAccess(userId, deviceId, tabId, replaceOldestDevice) {
-  const { error: organizationError } = await supabase.rpc('ensure_current_organization');
+  const { data: organizationId, error: organizationError } = await supabase.rpc('ensure_current_organization');
   if (organizationError) throw new Error(organizationError.message);
 
   const { error: claimError } = await supabase.rpc('claim_auth_session', {
@@ -26,8 +60,10 @@ async function establishAccountAccess(userId, deviceId, tabId, replaceOldestDevi
   });
   if (statusError) throw new Error(statusError.message);
 
+  const businesses = await getBusinesses(deviceId, organizationId, subscription);
+
   const migration = await localData.migrateLegacyData(userId);
-  return { subscription, migration };
+  return { subscription, businesses, organizationId, migration };
 }
 
 function getSessionIdentity(session) {
@@ -54,6 +90,7 @@ export default function AuthGate({ children }) {
   const [deviceLimitReached, setDeviceLimitReached] = useState(false);
   const [accessAttempt, setAccessAttempt] = useState(0);
   const [subscription, setSubscription] = useState(null);
+  const [businesses, setBusinesses] = useState([]);
   const [mode, setMode] = useState('welcome');
   const [trialSelection, setTrialSelection] = useState(null);
   const [email, setEmail] = useState('');
@@ -111,20 +148,23 @@ export default function AuthGate({ children }) {
     let heartbeat;
     let deviceId;
     let tabId;
+    let organizationId;
     const replaceOldestDevice = replaceOldestDeviceRef.current;
     replaceOldestDeviceRef.current = false;
 
     const activateSession = async () => {
       if (!mounted) return;
       ({ deviceId, tabId } = getDeviceSessionIds());
-      const { subscription: currentSubscription, migration } = await establishAccountAccess(
+      const { subscription: currentSubscription, businesses: currentBusinesses, organizationId: currentOrganizationId, migration } = await establishAccountAccess(
         sessionUserId,
         deviceId,
         tabId,
         replaceOldestDevice
       );
       if (!mounted) return;
+      organizationId = currentOrganizationId;
       setSubscription(currentSubscription);
+      setBusinesses(currentBusinesses);
       setDeviceLimitReached(false);
       const accessNotice = replaceOldestDevice
         ? 'The least recently used registered browser profile was replaced.'
@@ -143,7 +183,11 @@ export default function AuthGate({ children }) {
             p_device_id: deviceId,
           });
           if (statusError) throw new Error(statusError.message);
-          if (mounted) setSubscription(data);
+          const currentBusinesses = await getBusinesses(deviceId, organizationId, data);
+          if (mounted) {
+            setSubscription(data);
+            setBusinesses(currentBusinesses || []);
+          }
         } catch (heartbeatError) {
           if (mounted) {
             setAccessError(heartbeatError.message);
@@ -262,9 +306,35 @@ export default function AuthGate({ children }) {
     }
   };
 
-  const redeemCode = async event => {
-    event.preventDefault();
-    await redeemSubscriptionCode(activationCode);
+  const selectBusiness = async organizationId => {
+    const { deviceId } = getDeviceSessionIds();
+    const { error: selectError } = await supabase.rpc('set_active_business', {
+      p_organization_id: organizationId,
+      p_device_id: deviceId,
+    });
+    if (selectError) throw new Error(selectError.message);
+    const [{ data: nextSubscription, error: statusError }, { data: nextBusinesses, error: businessesError }] = await Promise.all([
+      supabase.rpc('get_subscription_status', { p_device_id: deviceId }),
+      supabase.rpc('get_my_businesses', { p_device_id: deviceId }),
+    ]);
+    if (statusError) throw new Error(statusError.message);
+    if (businessesError) throw new Error(businessesError.message);
+    setSubscription(nextSubscription);
+    setBusinesses(nextBusinesses || []);
+    // Existing screens load their records on mount; reload them against the
+    // newly selected server-side business context.
+    window.location.reload();
+  };
+
+  const createBusiness = async ({ name, workspaceMode }) => {
+    const { deviceId } = getDeviceSessionIds();
+    const { data: organizationId, error: createError } = await supabase.rpc('create_business', {
+      p_name: name,
+      p_workspace_mode: workspaceMode,
+      p_device_id: deviceId,
+    });
+    if (createError) throw new Error(createError.message);
+    await selectBusiness(organizationId);
   };
 
   const signOut = async () => {
@@ -466,15 +536,44 @@ export default function AuthGate({ children }) {
     );
   }
 
-  if (!subscription?.active) {
+  if (!subscription?.active && !subscription?.read_only) {
+    return (
+      <SubscriptionContext.Provider value={{ subscription, businesses, selectBusiness, createBusiness, redeemCode: redeemSubscriptionCode, notice, error, submitting }}>
+        <SubscriptionDashboard
+          subscription={subscription}
+          onRedeemCode={redeemSubscriptionCode}
+          error={error}
+          submitting={submitting}
+          onNavigate={() => {}}
+          workspaceMode="business"
+        />
+      </SubscriptionContext.Provider>
+    );
+    /*
     return (
       <div style={pageStyle}>
         <form onSubmit={redeemCode} style={cardStyle}>
           <div style={brandStyle}>ICANBILL</div>
           <h1 style={headingStyle}>Trial or subscription ended</h1>
           <p style={descriptionStyle}>
-            Your workspace is locked. Enter a paid activation code to renew for 30 days. Online plan checkout is not enabled yet.
+            Your workspace is locked. Use the subscription screen to renew securely.
           </p>
+          {businesses.length > 1 && (
+            <label style={fieldStyle}>
+              Select a business
+              <select
+                value={businesses.find(business => business.is_current)?.organization_id || ''}
+                onChange={event => selectBusiness(event.target.value).catch(selectError => setError(selectError.message))}
+                style={inputStyle}
+              >
+                {businesses.map(business => (
+                  <option key={business.organization_id} value={business.organization_id}>
+                    {business.business_name} — {business.subscription_status}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label style={fieldStyle}>
             Renewal code
             <input
@@ -494,6 +593,7 @@ export default function AuthGate({ children }) {
         </form>
       </div>
     );
+    */
   }
 
   return (
@@ -509,9 +609,17 @@ export default function AuthGate({ children }) {
           Your 7-day {subscription.plan_code || ''} trial has {subscription.days_remaining} day{subscription.days_remaining === 1 ? '' : 's'} remaining.
         </div>
       )}
+      {subscription.read_only && (
+        <div role="status" style={reminderStyle}>
+          This business is in its 30-day read-only period. Renew to make changes. Its data will not be automatically deleted.
+        </div>
+      )}
       {notice && <div role="status" style={noticeStyle}>{notice}</div>}
       <SubscriptionContext.Provider value={{
         subscription,
+        businesses,
+        selectBusiness,
+        createBusiness,
         redeemCode: redeemSubscriptionCode,
         notice,
         error,

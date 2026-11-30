@@ -433,6 +433,7 @@ export default function InvoiceForm({
 
               <select
                 className="form-control"
+                placeholder="Automatic on save"
                 onChange={
                   handlePresetChange
                 }

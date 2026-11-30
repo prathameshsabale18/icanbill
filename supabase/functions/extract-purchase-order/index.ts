@@ -48,6 +48,10 @@ Deno.serve(async request => {
     );
   }
 
+  let creditTransactionId: string | null = null;
+  let creditSettled = false;
+  let refundUrl: string | null = null;
+  let serviceRoleKey: string | null = null;
   try {
     const authorization = request.headers.get('Authorization');
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -58,6 +62,11 @@ Deno.serve(async request => {
     if (!supabaseUrl || !supabaseAnonKey) {
       return jsonResponse({ error: 'Purchase order extraction is not configured.' }, 503);
     }
+    serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || null;
+    if (!serviceRoleKey) {
+      return jsonResponse({ error: 'AI credit settlement is not configured.' }, 503);
+    }
+    refundUrl = `${supabaseUrl}/rest/v1/rpc/refund_ai_credit`;
 
     const accessResponse = await fetch(
       `${supabaseUrl}/rest/v1/rpc/get_subscription_status`,
@@ -97,6 +106,40 @@ Deno.serve(async request => {
     ) {
       return jsonResponse({ error: 'Upload a valid PDF or JPG file under 10 MB.' }, 400);
     }
+
+    const decoded = Uint8Array.from(atob(data), character => character.charCodeAt(0));
+    const validPdf = mimeType === 'application/pdf'
+      && new TextDecoder().decode(decoded.slice(0, 4)) === '%PDF';
+    const validJpeg = mimeType === 'image/jpeg'
+      && decoded.length >= 3
+      && decoded[0] === 0xff && decoded[1] === 0xd8 && decoded[2] === 0xff;
+    if (!validPdf && !validJpeg) {
+      return jsonResponse({ error: 'The file content does not match the selected file type.' }, 400);
+    }
+
+    const creditResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_ai_credit`, {
+      method: 'POST',
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: authorization,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    });
+    if (!creditResponse.ok) {
+      const creditError = await creditResponse.text().catch(() => '');
+      const noCredits = /no ai credits remain/i.test(creditError);
+      return jsonResponse({
+        error: noCredits
+          ? 'No AI credits remain for this billing period. Add a credit pack or wait for the monthly reset.'
+          : 'Could not authorize an AI credit for this business. Refresh your session and retry.',
+      }, noCredits ? 402 : 403);
+    }
+    const credit = await creditResponse.json();
+    if (typeof credit?.transaction_id !== 'string') {
+      return jsonResponse({ error: 'The AI credit service returned an invalid response.' }, 503);
+    }
+    creditTransactionId = credit.transaction_id;
 
     const fileType = mimeType === 'application/pdf' ? 'PDF' : 'JPG';
     const models = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
@@ -168,10 +211,26 @@ Deno.serve(async request => {
       return jsonResponse({ error: 'Gemini returned invalid purchase order data.' }, 502);
     }
 
+    creditSettled = true;
     return jsonResponse({ extractedData }, 200);
   } catch (error) {
     console.error('Purchase order extraction failed:', error);
     return jsonResponse({ error: 'Could not process the purchase order.' }, 500);
+  } finally {
+    if (creditTransactionId && !creditSettled && refundUrl && serviceRoleKey) {
+      const refundResponse = await fetch(refundUrl, {
+        method: 'POST',
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ p_transaction_id: creditTransactionId }),
+      }).catch(() => null);
+      if (!refundResponse?.ok) {
+        console.error('Could not return the reserved AI credit after extraction failed.');
+      }
+    }
   }
 });
 

@@ -861,6 +861,34 @@ body {
   background: var(--app-canvas);
 }
 
+/* Invoice generator: keep the form visible when the sidebar changes shape. */
+.generator-workspace {
+  display: flex;
+  width: 100%;
+  min-height: calc(100vh - 68px);
+  background: var(--app-canvas);
+}
+
+.generator-workspace-main {
+  flex: 1 1 auto;
+  width: calc(100% - 248px);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.generator-workspace-main .card,
+.generator-workspace-main .form-row,
+.generator-workspace-main .form-group {
+  min-width: 0;
+}
+
+.generator-workspace-main input,
+.generator-workspace-main select,
+.generator-workspace-main textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
 .workspace-settings-main {
   flex: 1;
   min-width: 0;
@@ -1167,6 +1195,16 @@ body {
     width: 100%;
   }
 
+  .generator-workspace {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .generator-workspace-main {
+    width: 100%;
+    padding: 20px !important;
+  }
+
   .app-wrapper .canvas-dashboard-main,
   .app-wrapper .ops-main,
   .app-wrapper .workspace-settings-main,
@@ -1287,6 +1325,19 @@ body {
     min-height: 34px;
     padding: 0 8px;
     font-size: 10px;
+  }
+
+  .generator-workspace-main {
+    padding: 14px !important;
+  }
+
+  .generator-workspace-main .card-header {
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .generator-workspace-main .card-body {
+    padding: 16px 14px;
   }
 
   .app-wrapper .canvas-dashboard-surface {
@@ -1493,6 +1544,16 @@ body {
   .items-table .btn-icon {
     width: 40px;
     height: 40px;
+  }
+}
+
+@media (max-width: 420px) {
+  .action-bar-buttons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .action-bar-info {
+    font-size: 12px;
   }
 }
 

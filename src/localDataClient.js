@@ -175,6 +175,19 @@ async function saveWorkspaceSnapshot(snapshot, expectedRevision) {
   return data;
 }
 
+async function allocateInvoiceNumber() {
+  const { deviceId, tabId } = getDeviceSessionIds();
+  const { data, error } = await supabase.rpc('allocate_invoice_number', {
+    p_device_id: deviceId,
+    p_tab_id: tabId,
+  });
+  if (error) throw new Error(error.message);
+  if (typeof data !== 'string' || !/^INV-\d+$/i.test(data)) {
+    throw new Error('The server returned an invalid invoice number.');
+  }
+  return data;
+}
+
 function readLegacyWorkspace() {
   const rawDatabase = localStorage.getItem(LEGACY_DATABASE_KEY);
   const database = rawDatabase ? JSON.parse(rawDatabase) : {};
@@ -578,6 +591,8 @@ function getStoragePrefix(bucket, path) {
 
 export const localData = {
   migrateLegacyData,
+
+  allocateInvoiceNumber,
 
   from(table) {
     return new WorkspaceQuery(table);

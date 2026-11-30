@@ -1,2 +1,11 @@
 [functions.extract-purchase-order]
 verify_jwt = true
+
+[functions.create-subscription-checkout]
+verify_jwt = true
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.razorpay-webhook]
+verify_jwt = false

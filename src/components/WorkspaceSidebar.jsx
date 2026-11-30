@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useContext, useState } from 'react';
+import { SubscriptionContext } from './SubscriptionContext';
 import {
   FileSpreadsheet,
   LayoutDashboard,
@@ -14,6 +15,9 @@ import {
 } from 'lucide-react';
 
 export default function WorkspaceSidebar({ activeView, onNavigate, workspaceMode = 'business' }) {
+  const account = useContext(SubscriptionContext);
+  const [businessError, setBusinessError] = useState('');
+  const currentBusiness = account?.businesses?.find(business => business.is_current);
   const commonItems = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'clients', label: 'Clients', icon: UsersRound },
@@ -43,6 +47,33 @@ export default function WorkspaceSidebar({ activeView, onNavigate, workspaceMode
         </div>
       </div>
       <div className="workspace-sidebar-section">Workspace</div>
+      {account?.businesses?.length > 0 && (
+        <div style={{ padding: '0 14px 14px' }}>
+          <label style={{ display: 'grid', gap: 6, color: '#687486', fontSize: 11, fontWeight: 700 }}>
+            BUSINESS
+            <select
+              aria-label="Select business"
+              value={currentBusiness?.organization_id || ''}
+              onChange={async event => {
+                setBusinessError('');
+                try {
+                  await account.selectBusiness(event.target.value);
+                } catch (error) {
+                  setBusinessError(error.message || 'Could not switch business.');
+                }
+              }}
+              style={{ width: '100%', minHeight: 38, border: '1px solid #d9e2e8', borderRadius: 8, padding: '0 8px', color: '#172033', background: '#fff' }}
+            >
+              {account.businesses.map(business => (
+                <option key={business.organization_id} value={business.organization_id}>
+                  {business.business_name} · {business.member_role}
+                </option>
+              ))}
+            </select>
+          </label>
+          {businessError && <small role="alert" style={{ display: 'block', marginTop: 6, color: '#b91c1c' }}>{businessError}</small>}
+        </div>
+      )}
       <nav className="workspace-nav" aria-label="Workspace navigation">
         {items.map(({ id, label, icon: Icon }) => {
           const active = activeView === id;

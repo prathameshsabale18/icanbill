@@ -34,36 +34,6 @@ import {
 } from 'lucide-react';
 
 const today = getTodayInvoiceDate();
-const INVOICE_SERIES_PREFIX = 'INV-';
-
-const generateNextInvoiceNumber = async () => {
-  try {
-    const { data, error } = await localData
-      .from('invoices')
-      .select('invoice_no');
-
-    if (error) throw error;
-
-    let maxNo = 0;
-
-    if (data && data.length > 0) {
-      data.forEach(row => {
-        const match = String(row.invoice_no || '').match(/^INV-(\d+)$/i);
-        const num = match ? Number(match[1]) : 0;
-
-        if (!Number.isNaN(num) && num > maxNo) {
-          maxNo = num;
-        }
-      });
-    }
-
-    return `${INVOICE_SERIES_PREFIX}${String(maxNo + 1).padStart(4, '0')}`;
-  } catch (err) {
-    console.error('Failed to fetch the local invoice sequence:', err);
-    throw err;
-  }
-};
-
 function InvoiceWorkspace() {
   const subscriptionAccess = useContext(SubscriptionContext);
   const [workspaceMode, setWorkspaceMode] = useState(() => (
@@ -247,7 +217,7 @@ function InvoiceWorkspace() {
   };
 
   const [invoiceData, setInvoiceData] = useState({
-    invoiceNo: 'INV-0001',
+    invoiceNo: '',
     invoiceDate: today,
     poNo: '',
     poDate: '',
@@ -270,16 +240,7 @@ function InvoiceWorkspace() {
         setSavedInvoiceNo(null);
         setSavedInvoiceId(null);
 
-        try {
-          const nextInvoiceNo = await generateNextInvoiceNumber();
-
-          setInvoiceData(prev => ({
-            ...prev,
-            invoiceNo: nextInvoiceNo
-          }));
-        } catch (sequenceError) {
-          setError(sequenceError.message);
-        }
+        setInvoiceData(prev => ({ ...prev, invoiceNo: '' }));
       }
     }
 
@@ -837,10 +798,8 @@ function InvoiceWorkspace() {
         ) : (
 
           <div
+            className="generator-workspace"
             style={{
-              display: 'flex',
-              minHeight: 'calc(100vh - 60px)',
-              width: '100%',
               background: '#f7f9fc'
             }}
           >
@@ -852,11 +811,9 @@ function InvoiceWorkspace() {
             />
 
             <div
+              className="generator-workspace-main"
               style={{
-                flex: 1,
-                minWidth: 0,
-                padding: '20px',
-                boxSizing: 'border-box'
+                padding: '20px'
               }}
             >
 

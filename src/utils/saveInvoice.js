@@ -14,15 +14,6 @@ function nextNumericId(rows) {
   }, 0) + 1;
 }
 
-function nextInvoiceNumber(rows) {
-  const maximum = rows.reduce((currentMaximum, row) => {
-    const match = String(row.invoice_no || '').match(/^INV-(\d+)$/i);
-    const number = match ? Number(match[1]) : 0;
-    return Number.isFinite(number) ? Math.max(currentMaximum, number) : currentMaximum;
-  }, 0);
-  return `${INVOICE_SERIES_PREFIX}${String(maximum + 1).padStart(4, '0')}`;
-}
-
 function createInvoiceItems(items, invoiceId, firstId) {
   return items.map((item, index) => ({
     id: firstId + index,
@@ -71,6 +62,9 @@ export async function saveInvoiceLocally(invoiceData, items, options = {}) {
       doc_type: invoiceData.docType ?? invoiceData.doc_type,
     });
     const enteredInvoiceNo = String(invoiceData.invoiceNo || '').trim();
+    const allocatedInvoiceNo = enteredInvoiceNo
+      ? null
+      : await localData.allocateInvoiceNumber();
     const requestedStatus = String(invoiceData.status || 'Pending').trim();
     const requestedAmountPaid = invoiceData.amountPaid ?? invoiceData.amount_paid;
     const amountPaid = Math.min(
@@ -95,7 +89,7 @@ export async function saveInvoiceLocally(invoiceData, items, options = {}) {
               ? enteredInvoiceNo
               : `${INVOICE_SERIES_PREFIX}${enteredInvoiceNo}`
           )
-        : nextInvoiceNumber(database.invoices);
+        : allocatedInvoiceNo;
       if (database.invoices.some(invoice =>
         String(invoice.invoice_no || '').trim().toLowerCase() === invoiceNo.toLowerCase()
       )) {
