@@ -17,13 +17,15 @@ support tickets, or chat messages.
 4. Set the browser-safe deployment variables only:
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 5. Set Edge Function secrets: `APP_BASE_URL`, `GEMINI_API_KEY`,
-   `SUPABASE_SERVICE_ROLE_KEY`, and the Razorpay/Stripe values listed in the
-   README. Verify that `APP_BASE_URL` is the final HTTPS origin.
+   `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`, and
+   the Razorpay/Stripe values listed in the README. Verify that
+   `APP_BASE_URL` is the final HTTPS origin and the reminder sender is verified.
 6. Deploy `extract-purchase-order`, `create-subscription-checkout`,
-   `stripe-webhook`, and `razorpay-webhook` from the linked production
-   project. Keep JWT verification enabled for the customer-facing functions;
-   webhook functions rely on provider HMAC verification and deliberately have
-   JWT verification disabled.
+   `stripe-webhook`, `razorpay-webhook`, and `send-payment-reminders` from the
+   linked production project. Keep JWT verification enabled for the
+   customer-facing functions; webhook signatures and the reminder worker's
+   service-role bearer check protect the functions with JWT verification
+   disabled.
 7. Configure Stripe and Razorpay with their production webhook endpoints and
    webhook signing secrets. Send signed test events for successful payment,
    failed payment, renewal, cancellation, and duplicate delivery.
@@ -33,6 +35,41 @@ support tickets, or chat messages.
    storage limits, seat limits, AI-credit consumption/refund, role boundaries,
    expiry read-only behavior, business switching, and a concurrent invoice
    number allocation.
+10. Schedule `send-payment-reminders` to run daily through Supabase Cron. Store
+    the function URL and service-role key in Supabase Vault and send both the
+    `apikey` and `Authorization: Bearer <service-role-key>` headers. Confirm a
+    due invoice sends once on its due date and overdue invoices receive no more
+    than one reminder each week. Keep the Resend API key and verified sender in
+    Edge Function secrets only.
+
+    Example schedule (replace the placeholders before running in the production
+    SQL Editor):
+
+    ```sql
+    select vault.create_secret('https://<project-ref>.supabase.co', 'icanbill_project_url');
+    select vault.create_secret('<service-role-key>', 'icanbill_service_role_key');
+
+    select cron.schedule(
+      'icanbill-payment-reminders',
+      '0 6 * * *',
+      $$
+      select net.http_post(
+        url := (select decrypted_secret from vault.decrypted_secrets where name = 'icanbill_project_url')
+          || '/functions/v1/send-payment-reminders',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'icanbill_service_role_key'),
+          'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'icanbill_service_role_key')
+        ),
+        body := '{}'::jsonb
+      );
+      $$
+    );
+    ```
+
+    This runs at 06:00 UTC each day. Confirm `pg_cron`, `pg_net`, and Vault
+    are enabled in the project. Supabase documents this Cron-to-Edge-Function
+    pattern in its [scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions).
 
 ## Backup and restore
 

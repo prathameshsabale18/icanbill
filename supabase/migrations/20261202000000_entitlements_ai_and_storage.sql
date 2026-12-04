@@ -136,9 +136,9 @@ begin
   where entitlements.plan_code = v_plan_code;
   if v_credit_limit is null then raise exception 'Plan entitlement is not configured'; end if;
 
-  select window.period_start, window.period_end
+  select credit_window.period_start, credit_window.period_end
   into v_period_start, v_period_end
-  from public.subscription_credit_window(v_subscription_start, now()) window;
+  from public.subscription_credit_window(v_subscription_start, now()) credit_window;
 
   insert into public.ai_credit_wallets (
     organization_id, period_starts_at, period_ends_at, included_remaining
@@ -271,8 +271,8 @@ begin
   from public.subscriptions where organization_id = v_org_id;
   select monthly_ai_credits into v_credit_limit
   from public.plan_entitlements where plan_code = v_plan_code;
-  select window.period_start, window.period_end into v_period_start, v_period_end
-  from public.subscription_credit_window(v_subscription_start, now()) window;
+  select credit_window.period_start, credit_window.period_end into v_period_start, v_period_end
+  from public.subscription_credit_window(v_subscription_start, now()) credit_window;
   select * into v_wallet from public.ai_credit_wallets where organization_id = v_org_id;
   return jsonb_build_object(
     'included_remaining', case when v_wallet.period_starts_at = v_period_start

@@ -34,7 +34,7 @@ select public.issue_subscription_code('customer@example.com');
 
 The legacy activation-code workflow remains available for existing accounts and administrator-issued access. Do not expose administrative database functions to customers or put service-role credentials in the browser.
 
-The app shows an expiry reminder when five days or fewer remain; no email reminder is sent. The current database migration set limits an account to one registered browser and one active tab. Browser profiles are the practical device identifier; two browsers on the same computer count separately, and a web app cannot reliably verify physical hardware. Business owners can assign Owner, Admin, Manager, and Staff access to existing iCanBill accounts. Email invitations are not enabled yet.
+The app shows an expiry reminder when five days or fewer remain; subscription expiry reminders are not emailed. The current database migration set limits an account to one registered browser and one active tab. Browser profiles are the practical device identifier; two browsers on the same computer count separately, and a web app cannot reliably verify physical hardware. Business owners can assign Owner, Admin, Manager, and Staff access to existing iCanBill accounts. Email invitations are not enabled yet.
 
 ## Cloud workspace data
 
@@ -47,6 +47,7 @@ Deploy the function with the Supabase CLI after linking this project, and set th
 ```sh
 npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase functions deploy extract-purchase-order
+npx supabase functions deploy send-payment-reminders
 ```
 
 Do not put the Gemini key in `.env.local` or share it in chat. Keep JWT verification enabled when deploying the function.
@@ -75,19 +76,22 @@ Apply every migration in timestamp order from the Supabase SQL Editor (or with t
 11. `supabase/migrations/20261204000000_billing_foundation.sql`
 12. `supabase/migrations/20261205000000_atomic_invoice_numbers.sql`
 13. `supabase/migrations/20261206000000_create_independent_businesses.sql`
-13. `supabase/migrations/20261206000000_create_independent_businesses.sql`
+14. `supabase/migrations/20261207000000_records_tax_rules_and_audit.sql`
 
-The second migration creates subscription/code tables, the paid-account signup trigger, server-side workspace snapshots, private storage buckets, and access policies. Later migrations add plan/trial metadata, registered-device/session rules, selected-business context, expiry read-only access, plan entitlements, AI credit accounting, file-storage quotas, role assignments, seat enforcement, server-priced checkout orders, and webhook event/payment records. If Supabase email confirmation is enabled, customers must confirm their email before signing in. Apply all migrations in order before publishing the updated app.
+The second migration creates subscription/code tables, the paid-account signup trigger, server-side workspace snapshots, private storage buckets, and access policies. Later migrations add plan/trial metadata, registered-device/session rules, selected-business context, expiry read-only access, plan entitlements, AI credit accounting, file-storage quotas, role assignments, seat enforcement, server-priced checkout orders, webhook event/payment records, independent business creation, and tenant scoped effective dated tax rules, financial audit history, and reminder delivery tracking. If Supabase email confirmation is enabled, customers must confirm their email before signing in. Apply all migrations in order before publishing the updated app.
 
 ### Billing configuration (server-side only)
 
 Configure these Supabase Edge Function secrets before enabling paid checkout:
 
 - `APP_BASE_URL` (the production HTTPS origin)
+- `RESEND_API_KEY` and `REMINDER_FROM_EMAIL` for scheduled payment reminders
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `STRIPE_PRICE_STARTER_USD_MONTHLY`, `STRIPE_PRICE_STARTER_USD_ANNUAL`, `STRIPE_PRICE_PROFESSIONAL_USD_MONTHLY`, `STRIPE_PRICE_PROFESSIONAL_USD_ANNUAL`, `STRIPE_PRICE_BUSINESS_USD_MONTHLY`, `STRIPE_PRICE_BUSINESS_USD_ANNUAL`
 - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and corresponding `RAZORPAY_PLAN_{STARTER|PROFESSIONAL|BUSINESS}_INR_{MONTHLY|ANNUAL}` identifiers
 
 Provider catalog amounts, currency, and billing intervals are checked against the server price table at checkout. Configure provider webhooks to the `stripe-webhook` and `razorpay-webhook` Edge Function URLs. Test using provider test credentials and signed test events before switching to live credentials. Never send secrets through chat or commit them to the repository.
+
+Deploy `send-payment-reminders` and schedule it daily through Supabase Cron after storing the function URL and Supabase service-role key in Supabase Vault. The function sends a reminder on the due date, then no more than one reminder per overdue week. Set `RESEND_API_KEY` and a verified `REMINDER_FROM_EMAIL` as Edge Function secrets. See the production runbook for the required schedule and headers.
 
 Use [the production runbook](docs/PRODUCTION_RUNBOOK.md) for the required migration, provider, backup, restore, monitoring, and incident-response checks before launch.
 Use [the legal configuration checklist](docs/LEGAL_CONFIGURATION.md) before publishing policy pages or collecting production payments.

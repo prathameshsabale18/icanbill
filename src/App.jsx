@@ -10,14 +10,16 @@ import PurchaseOrdersDashboard from './components/PurchaseOrdersDashboard';
 import PaymentsDashboard from './components/PaymentsDashboard';
 import QuotationsDashboard from './components/QuotationsDashboard';
 import OrganizerDashboard from './components/OrganizerDashboard';
+import RecordsPage from './components/RecordsPage';
 import { calculateTotals } from './utils/calculations';
 import { stampInvoice } from './utils/pdfStamper';
 import { numberToWords } from './utils/calculations';
 import { saveInvoiceLocally } from './utils/saveInvoice';
 import { convertPdfToJpeg } from './utils/invoiceImage';
 import { saveInvoicePdf } from './utils/invoicePdfStorage';
-import { getTodayInvoiceDate } from './utils/invoiceDates';
+import { getInvoiceDateKey, getTodayInvoiceDate } from './utils/invoiceDates';
 import { localData } from './localDataClient';
+import { calculateTdsAmount } from './utils/financialRecords';
 import download from 'downloadjs';
 import AuthGate from './components/AuthGate';
 import { SubscriptionContext } from './components/SubscriptionContext';
@@ -45,11 +47,8 @@ function InvoiceWorkspace() {
   const [activeTab, setActiveTab] = useState(() => {
     const savedTab = localStorage.getItem('billing_mvp_active_tab');
     const restoredTab = savedTab === 'dashboard' ? 'overview' : savedTab || 'overview';
-    const availableTabs = ['overview', 'user', 'clients', 'billing', 'payments', 'organizer', 'generator', 'settings', 'subscription', 'retail', 'purchase-orders', 'quotations'];
+    const availableTabs = ['overview', 'billing', 'generator', 'clients', 'records'];
     if (!availableTabs.includes(restoredTab)) return 'overview';
-    if (workspaceMode === 'business' && restoredTab === 'retail') return 'overview';
-    if (workspaceMode === 'retail' && restoredTab === 'purchase-orders') return 'overview';
-    if (workspaceMode === 'retail' && restoredTab === 'quotations') return 'overview';
     return restoredTab;
   });
 
@@ -71,11 +70,14 @@ function InvoiceWorkspace() {
   const [savedInvoiceNo, setSavedInvoiceNo] = useState(null);
   const [savedInvoiceId, setSavedInvoiceId] = useState(null);
   const [error, setError] = useState(null);
+  const [financialTaxRules, setFinancialTaxRules] = useState([]);
+  const [invoicesForTds, setInvoicesForTds] = useState([]);
 
   const prevUrlRef = useRef(null);
   const previewRequestRef = useRef(0);
 
   const navigateToTab = (tab) => {
+    if (!['overview', 'billing', 'generator', 'clients', 'records'].includes(tab)) return;
     setActiveTab(tab);
     localStorage.setItem('billing_mvp_active_tab', tab);
   };
@@ -229,6 +231,7 @@ function InvoiceWorkspace() {
     clientStateCode: '',
     clientVendorCode: '',
     clientEmail: '',
+    gstRate: 18,
     status: 'Pending',
   });
 
@@ -247,17 +250,69 @@ function InvoiceWorkspace() {
     fetchLatestInvoiceNo();
   }, [activeTab]);
 
+  useEffect(() => {
+    if (activeTab !== 'generator') return undefined;
+    let cancelled = false;
+    Promise.all([
+      supabase.rpc('ensure_current_organization'),
+      localData.from('invoices').select('*'),
+    ]).then(async ([organizationResult, invoiceResult]) => {
+      if (invoiceResult.error) throw new Error(invoiceResult.error.message);
+      if (organizationResult.error) throw new Error(organizationResult.error.message);
+      const rulesResult = await supabase.from('financial_tax_rules')
+        .select('*')
+        .eq('organization_id', organizationResult.data)
+        .eq('enabled', true)
+        .order('effective_from', { ascending: false });
+      if (rulesResult.error) throw new Error(rulesResult.error.message);
+      if (cancelled) return;
+      const invoiceDay = getInvoiceDateKey(today);
+      const allRules = rulesResult.data || [];
+      const effectiveRules = allRules.filter(rule => (
+        rule.effective_from <= invoiceDay
+        && (!rule.effective_until || rule.effective_until >= invoiceDay)
+      ));
+      setFinancialTaxRules(allRules);
+      setInvoicesForTds(invoiceResult.data || []);
+      const defaultGstRule = effectiveRules.find(rule => rule.tax_type === 'GST');
+      setInvoiceData(current => {
+        const selectedRuleIsEffective = effectiveRules.some(rule => rule.id === current.gstRuleId);
+        return {
+          ...current,
+          ...(!selectedRuleIsEffective && defaultGstRule ? {
+          gstRuleId: defaultGstRule.id,
+          gstRate: Number(defaultGstRule.rate),
+          gstRuleSnapshot: {
+            id: defaultGstRule.id, code: defaultGstRule.code, label: defaultGstRule.label,
+            rate: defaultGstRule.rate, effective_from: defaultGstRule.effective_from,
+            effective_until: defaultGstRule.effective_until,
+          },
+          } : {}),
+        };
+      });
+    }).catch(fetchError => {
+      if (!cancelled) setError(`Could not load effective tax rules: ${fetchError.message}`);
+    });
+    return () => { cancelled = true; };
+  }, [activeTab]);
+
   const totals = useMemo(
     () =>
       calculateTotals(
         items,
         invoiceData.clientGstin,
-        invoiceData.freight
+        invoiceData.freight,
+        invoiceData.clientStateCode,
+        invoiceData.docType,
+        invoiceData.gstRate
       ),
     [
       items,
       invoiceData.clientGstin,
-      invoiceData.freight
+      invoiceData.freight,
+      invoiceData.clientStateCode,
+      invoiceData.docType,
+      invoiceData.gstRate
     ]
   );
 
@@ -380,8 +435,37 @@ function InvoiceWorkspace() {
         return;
       }
 
+      const selectedTdsRule = financialTaxRules.find(rule => rule.id === invoiceData.tdsRuleId);
+      const tdsCalculation = selectedTdsRule
+        ? calculateTdsAmount({
+            invoice: {
+              date: getInvoiceDateKey(invoiceData.invoiceDate),
+              client_id: invoiceData.clientId,
+              client_name: invoiceData.clientName,
+              tds_category: selectedTdsRule.code,
+              subtotal: totals.assessableValue,
+              assessable_value: totals.assessableValue,
+            },
+            client: { id: invoiceData.clientId, client_name: invoiceData.clientName },
+            invoices: invoicesForTds,
+            rule: selectedTdsRule,
+          })
+        : { amount: 0 };
       const saveResult = await saveInvoiceLocally(
-        invoiceData,
+        {
+          ...invoiceData,
+          tdsAmount: tdsCalculation.amount,
+          tdsCategory: selectedTdsRule?.code || '',
+          tdsRate: selectedTdsRule?.rate || 0,
+          tdsRuleSnapshot: selectedTdsRule ? {
+            id: selectedTdsRule.id, code: selectedTdsRule.code,
+            label: selectedTdsRule.label, rate: selectedTdsRule.rate,
+            threshold_amount: selectedTdsRule.threshold_amount,
+            threshold_basis: selectedTdsRule.threshold_basis,
+            effective_from: selectedTdsRule.effective_from,
+            effective_until: selectedTdsRule.effective_until,
+          } : null,
+        },
         items
       );
 
@@ -517,8 +601,7 @@ function InvoiceWorkspace() {
     ? 'Challan'
     : 'Invoice';
   const activePageLabel = {
-    overview: 'Overview',
-    user: 'Overview',
+    overview: 'Dashboard',
     clients: 'Clients',
     billing: 'Billing',
     generator: 'Invoice generator',
@@ -728,6 +811,30 @@ function InvoiceWorkspace() {
             }}
           />
 
+        ) : activeTab === 'records' ? (
+
+          <RecordsPage
+            onNavigate={navigateToTab}
+            onNewInvoice={client => {
+              if (client) {
+                setInvoiceData(prev => ({
+                  ...prev,
+                  clientId: client.id,
+                  clientName: client.client_name || '',
+                  clientGstin: client.gst_no || '',
+                  clientAddress: client.address || '',
+                  clientEmail: client.email || '',
+                  clientState: client.state || '',
+                  clientStateCode: client.state_code || '',
+                  clientPan: client.pan || '',
+                  clientPaymentTermsDays: Number(client.payment_terms_days) || 0,
+                }));
+              }
+              navigateToTab('generator');
+            }}
+            workspaceMode={workspaceMode}
+          />
+
         ) : activeTab === 'billing' ? (
 
           <Dashboard
@@ -822,6 +929,8 @@ function InvoiceWorkspace() {
                 setInvoiceData={setInvoiceData}
                 items={items}
                 setItems={setItems}
+                taxRules={financialTaxRules}
+                existingInvoices={invoicesForTds}
               />
 
             </div>

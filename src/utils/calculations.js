@@ -39,7 +39,7 @@ export function calculateItemAmount(item = {}) {
   return quantity * rate;
 }
 
-export function calculateTotals(items = [], clientGstin = '', freight = 0) {
+export function calculateTotals(items = [], clientGstin = '', freight = 0, clientStateCode = '', docType = 'TAX_INVOICE', gstRate = 18) {
   const parsedFreight = Number(freight) || 0;
 
   const updatedItems = items.map(item => {
@@ -53,12 +53,24 @@ export function calculateTotals(items = [], clientGstin = '', freight = 0) {
   // Assessable value including freight
   let assessableValue = subtotal + parsedFreight;
 
-  const cgst = assessableValue * 0.09;
-  const sgst = assessableValue * 0.09;
-  const igst = 0;
-
-  const totalTax = cgst + sgst + igst;
-  const grandTotal = Math.round((assessableValue + totalTax) * 100) / 100;
+  let cgst;
+  let sgst;
+  let igst;
+  let totalTax;
+  let grandTotal;
+  if (/^\d{2}$/.test(String(clientStateCode || '').trim())) {
+    ({ cgst, sgst, igst, totalTax, grandTotal } = calculateGstBreakdown(
+      assessableValue, clientStateCode, docType, gstRate
+    ));
+  } else {
+    // Preserve the legacy local billing calculation until a place of supply is
+    // entered for an invoice.
+    cgst = assessableValue * 0.09;
+    sgst = assessableValue * 0.09;
+    igst = 0;
+    totalTax = cgst + sgst + igst;
+    grandTotal = Math.round((assessableValue + totalTax) * 100) / 100;
+  }
 
   return {
     items: updatedItems,

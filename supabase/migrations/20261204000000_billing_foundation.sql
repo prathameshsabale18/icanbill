@@ -117,7 +117,7 @@ begin
   if p_plan_code not in ('starter', 'professional', 'business')
     or p_billing_cycle not in ('monthly', 'annual')
     or p_currency not in ('INR', 'USD')
-    or p_provider <> case when p_currency = 'INR' then 'razorpay' else 'stripe' end
+    or p_provider <> (case when p_currency = 'INR' then 'razorpay' else 'stripe' end)
     or p_idempotency_key is null then
     raise exception 'Invalid plan or payment configuration';
   end if;

@@ -13,6 +13,8 @@ import { MultiProductDropdown } from './MultiProductDropdown';
 import { localData } from '../localDataClient';
 import { calculateItemAmount, calculateGstBreakdown } from '../utils/calculations';
 import { clientGroupKey } from '../utils/clientIdentity';
+import { calculateTdsAmount, isRuleEffective } from '../utils/financialRecords';
+import { getInvoiceDateKey } from '../utils/invoiceDates';
 
 // ============================================================
 // TOTAL SQFT / NOS DISPLAY
@@ -72,7 +74,9 @@ export default function InvoiceForm({
   setInvoiceData,
   items,
   setItems,
-  showGstBreakdown = false
+  showGstBreakdown = false,
+  taxRules = [],
+  existingInvoices = [],
 }) {
   const [
     clientPresets,
@@ -149,17 +153,38 @@ export default function InvoiceForm({
     ) || 0;
 
   const assessableValue = itemsTotal + freightVal;
+  const taxDate = getInvoiceDateKey(invoiceData.invoiceDate);
+  const effectiveGstRules = taxRules.filter(rule => rule.tax_type === 'GST' && isRuleEffective(rule, taxDate));
+  const effectiveTdsRules = taxRules.filter(rule => rule.tax_type === 'TDS' && isRuleEffective(rule, taxDate));
+  const selectedGstRule = effectiveGstRules.find(rule => rule.id === invoiceData.gstRuleId);
+  const selectedTdsRule = effectiveTdsRules.find(rule => rule.id === invoiceData.tdsRuleId);
   const gstBreakdown = showGstBreakdown
     ? calculateGstBreakdown(
         assessableValue,
         invoiceData.clientStateCode,
         invoiceData.docType,
-        18
+        Number(invoiceData.gstRate ?? selectedGstRule?.rate ?? 18)
       )
     : { cgst: 0, sgst: 0, igst: 0, totalTax: 0 };
 
   const grandTotal =
     assessableValue + gstBreakdown.totalTax;
+  const tdsCalculation = selectedTdsRule
+    ? calculateTdsAmount({
+        invoice: {
+          id: invoiceData.invoiceId,
+          client_id: invoiceData.clientId,
+          client_name: invoiceData.clientName,
+          date: taxDate,
+          subtotal: assessableValue,
+          assessable_value: assessableValue,
+          tds_category: selectedTdsRule.code,
+        },
+        client: { id: invoiceData.clientId, client_name: invoiceData.clientName },
+        invoices: existingInvoices,
+        rule: selectedTdsRule,
+      })
+    : { amount: 0, eligible: false, reason: 'Choose a TDS category to calculate withholding.' };
 
   // ==========================================================
   // SYNC GRAND TOTAL
@@ -177,8 +202,10 @@ export default function InvoiceForm({
     }
   }, [
     items,
+    invoiceData.amount,
     invoiceData.freight,
-    grandTotal
+    grandTotal,
+    setInvoiceData
   ]);
 
   // ==========================================================
@@ -258,6 +285,8 @@ export default function InvoiceForm({
       setInvoiceData(prev => ({
         ...prev,
 
+        clientId: selected.id,
+
         clientName:
           selected.client_name ||
           '',
@@ -278,7 +307,9 @@ export default function InvoiceForm({
         clientStateCode:
           selected.state_code ||
           selected.client_state_code ||
-          ''
+          '',
+        clientPan: selected.pan || '',
+        clientPaymentTermsDays: Number(selected.payment_terms_days) || 0,
       }));
     }
   };
@@ -613,6 +644,43 @@ export default function InvoiceForm({
 
           </div>
 
+          <div className="form-row cols-2">
+            <div className="form-group">
+              <label>GST tax rule</label>
+              <select className="form-control" value={invoiceData.gstRuleId || ''} onChange={event => {
+                const rule = effectiveGstRules.find(item => item.id === event.target.value);
+                setInvoiceData(prev => ({
+                  ...prev,
+                  gstRuleId: rule?.id || '',
+                  gstRate: rule ? Number(rule.rate) : 18,
+                  gstRuleSnapshot: rule ? { id: rule.id, code: rule.code, label: rule.label, rate: rule.rate, effective_from: rule.effective_from, effective_until: rule.effective_until } : null,
+                }));
+              }}>
+                <option value="">Fallback rate (18%; verify)</option>
+                {effectiveGstRules.map(rule => <option key={rule.id} value={rule.id}>{rule.label} · {rule.rate}%</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>TDS category</label>
+              <select className="form-control" value={invoiceData.tdsRuleId || ''} onChange={event => {
+                const rule = effectiveTdsRules.find(item => item.id === event.target.value);
+                setInvoiceData(prev => ({
+                  ...prev,
+                  tdsRuleId: rule?.id || '',
+                  tdsCategory: rule?.code || '',
+                  tdsRate: rule ? Number(rule.rate) : 0,
+                  tdsRuleSnapshot: rule ? { id: rule.id, code: rule.code, label: rule.label, rate: rule.rate, threshold_amount: rule.threshold_amount, threshold_basis: rule.threshold_basis, effective_from: rule.effective_from, effective_until: rule.effective_until } : null,
+                }));
+              }}>
+                <option value="">No TDS category</option>
+                {effectiveTdsRules.map(rule => <option key={rule.id} value={rule.id}>{rule.label} · {rule.rate}%</option>)}
+              </select>
+            </div>
+          </div>
+          {selectedTdsRule && <small style={{ display: 'block', marginTop: 8, color: tdsCalculation.eligible ? '#087d73' : '#a16207' }}>
+            {tdsCalculation.eligible ? `Estimated TDS withholding: ₹${tdsCalculation.amount.toFixed(2)} (${tdsCalculation.reason}).` : `No TDS calculated: ${tdsCalculation.reason}.`}
+          </small>}
+
         </div>
 
       </div>
@@ -682,12 +750,22 @@ export default function InvoiceForm({
                   invoiceData.invoiceDate ||
                   ''
                 }
-                onChange={e =>
-                  set(
-                    'invoiceDate',
-                    e.target.value
-                  )
-                }
+                onChange={e => {
+                  const nextDate = e.target.value;
+                  const nextDateKey = getInvoiceDateKey(nextDate);
+                  const gstRule = taxRules.find(rule => rule.tax_type === 'GST' && isRuleEffective(rule, nextDateKey));
+                  setInvoiceData(prev => ({
+                    ...prev,
+                    invoiceDate: nextDate,
+                    gstRuleId: gstRule?.id || '',
+                    gstRate: gstRule ? Number(gstRule.rate) : 18,
+                    gstRuleSnapshot: gstRule ? { id: gstRule.id, code: gstRule.code, label: gstRule.label, rate: gstRule.rate, effective_from: gstRule.effective_from, effective_until: gstRule.effective_until } : null,
+                    tdsRuleId: '',
+                    tdsCategory: '',
+                    tdsRate: 0,
+                    tdsRuleSnapshot: null,
+                  }));
+                }}
               />
 
             </div>
@@ -1214,11 +1292,11 @@ export default function InvoiceForm({
             ) : /^\d{2}$/.test(String(invoiceData.clientStateCode || '').trim()) ? (
               String(invoiceData.clientStateCode).trim() === '27' ? (
                 <>
-                  <div>CGST (9%): ₹{gstBreakdown.cgst.toFixed(2)}</div>
-                  <div>SGST (9%): ₹{gstBreakdown.sgst.toFixed(2)}</div>
+                  <div>CGST ({(Number(invoiceData.gstRate ?? 18) / 2).toFixed(2)}%): ₹{gstBreakdown.cgst.toFixed(2)}</div>
+                  <div>SGST ({(Number(invoiceData.gstRate ?? 18) / 2).toFixed(2)}%): ₹{gstBreakdown.sgst.toFixed(2)}</div>
                 </>
               ) : (
-                <div>IGST (18%): ₹{gstBreakdown.igst.toFixed(2)}</div>
+                <div>IGST ({Number(invoiceData.gstRate ?? 18)}%): ₹{gstBreakdown.igst.toFixed(2)}</div>
               )
             ) : (
               <div style={{ color: '#a16207' }}>Enter a valid two-digit customer state code to calculate GST</div>

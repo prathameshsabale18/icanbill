@@ -61,6 +61,10 @@ export async function saveInvoiceLocally(invoiceData, items, options = {}) {
       client_state_code: invoiceData.clientStateCode ?? invoiceData.client_state_code,
       doc_type: invoiceData.docType ?? invoiceData.doc_type,
     });
+    const tdsAmount = Math.min(
+      calculated.grandTotal,
+      Math.max(0, Number(invoiceData.tdsAmount ?? invoiceData.tds_amount) || 0)
+    );
     const enteredInvoiceNo = String(invoiceData.invoiceNo || '').trim();
     const allocatedInvoiceNo = enteredInvoiceNo
       ? null
@@ -68,7 +72,7 @@ export async function saveInvoiceLocally(invoiceData, items, options = {}) {
     const requestedStatus = String(invoiceData.status || 'Pending').trim();
     const requestedAmountPaid = invoiceData.amountPaid ?? invoiceData.amount_paid;
     const amountPaid = Math.min(
-      calculated.grandTotal,
+      Math.max(0, calculated.grandTotal - tdsAmount),
       Math.max(
         0,
         Number(requestedAmountPaid ?? (
@@ -76,9 +80,9 @@ export async function saveInvoiceLocally(invoiceData, items, options = {}) {
         )) || 0
       )
     );
-    const status = calculated.grandTotal > 0 && amountPaid >= calculated.grandTotal
+    const status = calculated.grandTotal > 0 && amountPaid + tdsAmount >= calculated.grandTotal
       ? 'Paid'
-      : amountPaid > 0
+      : amountPaid + tdsAmount > 0
         ? 'Partially Paid'
         : requestedStatus;
 
@@ -136,6 +140,8 @@ export async function saveInvoiceLocally(invoiceData, items, options = {}) {
         client_address: invoiceData.clientAddress || invoiceData.client_address || '',
         client_email: invoiceData.clientEmail || invoiceData.client_email || '',
         client_gstin: invoiceData.clientGstin || invoiceData.client_gstin || '',
+        client_pan: invoiceData.clientPan || invoiceData.client_pan || '',
+        client_payment_terms_days: Number(invoiceData.clientPaymentTermsDays ?? invoiceData.client_payment_terms_days ?? 30),
         client_state: invoiceData.clientState || invoiceData.client_state || '',
         client_state_code: invoiceData.clientStateCode ?? invoiceData.client_state_code,
         doc_type: invoiceData.docType ?? invoiceData.doc_type,
@@ -147,12 +153,18 @@ export async function saveInvoiceLocally(invoiceData, items, options = {}) {
         amount: calculated.grandTotal,
         grand_total: calculated.grandTotal,
         amount_paid: amountPaid,
+        tds_amount: tdsAmount,
+        tds_category: invoiceData.tdsCategory || invoiceData.tds_category || '',
+        tds_rate: Number(invoiceData.tdsRate ?? invoiceData.tds_rate) || 0,
+        tds_rule_snapshot: invoiceData.tdsRuleSnapshot ?? invoiceData.tds_rule_snapshot ?? null,
+        gst_rule_snapshot: invoiceData.gstRuleSnapshot ?? invoiceData.gst_rule_snapshot ?? null,
         payment_method: invoiceData.paymentMethod || invoiceData.payment_method || '',
         status,
         gst_rate: invoiceData.gstRate === undefined || invoiceData.gstRate === null
           ? defaultGstRate
           : Number(invoiceData.gstRate),
         subtotal: calculated.subtotal,
+        assessable_value: calculated.assessableValue,
         cgst: calculated.cgst,
         sgst: calculated.sgst,
         igst: calculated.igst,

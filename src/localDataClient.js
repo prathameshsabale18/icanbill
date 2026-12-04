@@ -165,7 +165,7 @@ async function getWorkspaceSnapshot() {
 
 async function saveWorkspaceSnapshot(snapshot, expectedRevision) {
   const { deviceId, tabId } = getDeviceSessionIds();
-  const { data, error } = await supabase.rpc('save_workspace_snapshot', {
+  const { data, error } = await supabase.rpc('save_workspace_snapshot_with_audit', {
     p_snapshot: { tables: snapshot },
     p_expected_revision: expectedRevision,
     p_device_id: deviceId,

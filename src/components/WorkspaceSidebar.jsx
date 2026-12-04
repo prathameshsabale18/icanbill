@@ -1,39 +1,18 @@
 import React, { useContext, useState } from 'react';
 import { SubscriptionContext } from './SubscriptionContext';
-import {
-  FileSpreadsheet,
-  LayoutDashboard,
-  Settings,
-  ShoppingBasket,
-  UsersRound,
-  ClipboardList,
-  WalletCards,
-  Archive,
-  FileStack,
-  Cloud,
-  CreditCard,
-} from 'lucide-react';
+import { FileSpreadsheet, LayoutDashboard, UsersRound, Cloud } from 'lucide-react';
 
-export default function WorkspaceSidebar({ activeView, onNavigate, workspaceMode = 'business' }) {
+export default function WorkspaceSidebar({ activeView, onNavigate }) {
   const account = useContext(SubscriptionContext);
   const [businessError, setBusinessError] = useState('');
   const currentBusiness = account?.businesses?.find(business => business.is_current);
-  const commonItems = [
+  const items = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'clients', label: 'Clients', icon: UsersRound },
     { id: 'billing', label: 'Billing', icon: FileSpreadsheet },
-    { id: 'payments', label: 'Payments', icon: WalletCards },
-    { id: 'organizer', label: 'Organizer', icon: Archive },
     { id: 'generator', label: 'Invoice Generator', icon: FileSpreadsheet },
-    { id: 'subscription', label: 'Subscription', icon: CreditCard },
+    { id: 'clients', label: 'Clients', icon: UsersRound },
+    { id: 'records', label: 'Records', icon: FileSpreadsheet },
   ];
-  const modeItems = workspaceMode === 'retail'
-    ? [{ id: 'retail', label: 'Retail billing', icon: ShoppingBasket }]
-    : [
-        { id: 'purchase-orders', label: 'Purchase orders', icon: ClipboardList },
-        { id: 'quotations', label: 'Quotations', icon: FileStack },
-      ];
-  const items = [...commonItems, ...modeItems];
 
   return (
     <aside className="workspace-sidebar">
@@ -99,15 +78,6 @@ export default function WorkspaceSidebar({ activeView, onNavigate, workspaceMode
             <small>Billing data syncs to your account</small>
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('settings')}
-          className={`workspace-nav-item${activeView === 'settings' ? ' active' : ''}`}
-          aria-current={activeView === 'settings' ? 'page' : undefined}
-        >
-          <Settings size={18} strokeWidth={1.8} />
-          <span>Settings</span>
-        </button>
       </div>
     </aside>
   );
