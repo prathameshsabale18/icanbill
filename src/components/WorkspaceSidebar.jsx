@@ -1,6 +1,6 @@
 import React, { useContext, useState } from 'react';
 import { SubscriptionContext } from './SubscriptionContext';
-import { FileSpreadsheet, LayoutDashboard, UsersRound, Cloud } from 'lucide-react';
+import { FileSpreadsheet, LayoutDashboard, UsersRound, Cloud, BriefcaseBusiness } from 'lucide-react';
 
 export default function WorkspaceSidebar({ activeView, onNavigate }) {
   const account = useContext(SubscriptionContext);
@@ -11,6 +11,7 @@ export default function WorkspaceSidebar({ activeView, onNavigate }) {
     { id: 'billing', label: 'Billing', icon: FileSpreadsheet },
     { id: 'generator', label: 'Invoice Generator', icon: FileSpreadsheet },
     { id: 'clients', label: 'Clients', icon: UsersRound },
+    { id: 'projects', label: 'Projects & money', icon: BriefcaseBusiness },
     { id: 'records', label: 'Records', icon: FileSpreadsheet },
   ];
 
@@ -41,7 +42,7 @@ export default function WorkspaceSidebar({ activeView, onNavigate }) {
                   setBusinessError(error.message || 'Could not switch business.');
                 }
               }}
-              style={{ width: '100%', minHeight: 38, border: '1px solid #d9e2e8', borderRadius: 8, padding: '0 8px', color: '#172033', background: '#fff' }}
+              style={{ width: '100%', minHeight: 38, border: '1px solid #d9e2e8', borderRadius: 8, padding: '0 8px', color: '#1a1a1e', background: '#fff' }}
             >
               {account.businesses.map(business => (
                 <option key={business.organization_id} value={business.organization_id}>

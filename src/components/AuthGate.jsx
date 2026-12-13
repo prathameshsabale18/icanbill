@@ -338,8 +338,14 @@ export default function AuthGate({ children }) {
   };
 
   const signOut = async () => {
-    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
-    if (signOutError) setAccessError(signOutError.message);
+    setAccessError('');
+    try {
+      // Local scope removes the browser session even when the server is offline.
+      const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+      if (signOutError) throw signOutError;
+    } catch (signOutError) {
+      setAccessError(signOutError.message || 'Could not clear the local sign-in session.');
+    }
   };
 
   if (loading || (session && accessLoading)) {
@@ -649,7 +655,7 @@ const pageStyle = {
   display: 'grid',
   placeItems: 'center',
   padding: '20px',
-  background: 'linear-gradient(135deg, #edf7f5, #f7f9fc)',
+  background: 'linear-gradient(135deg, #edf7f5, #f3f3f4)',
 };
 const cardStyle = {
   width: 'min(430px, 100%)',
@@ -660,7 +666,7 @@ const cardStyle = {
   boxShadow: '0 24px 70px rgba(34, 52, 65, .12)',
 };
 const brandStyle = {
-  color: '#087d73',
+  color: '#305cff',
   fontSize: '11px',
   fontWeight: 800,
   letterSpacing: '1px',
@@ -668,7 +674,7 @@ const brandStyle = {
 const headingStyle = {
   margin: '8px 0 6px',
   fontSize: '25px',
-  color: '#172033',
+  color: '#1a1a1e',
 };
 const descriptionStyle = {
   margin: '0 0 18px',
@@ -685,7 +691,7 @@ const selectedPlanStyle = {
   border: '1px solid #d6e8e5',
   borderRadius: '9px',
   background: '#f4fbf9',
-  color: '#087d73',
+  color: '#305cff',
   fontSize: '12px',
 };
 const accessChoicesStyle = {
@@ -705,15 +711,15 @@ const accessChoiceStyle = {
 };
 const accessChoicePrimaryStyle = {
   ...accessChoiceStyle,
-  border: '1px solid #087d73',
-  background: '#087d73',
+  border: '1px solid #305cff',
+  background: '#305cff',
   color: '#fff',
 };
 const accessChoiceSecondaryStyle = {
   ...accessChoiceStyle,
   border: '1px solid #d9e2e8',
   background: '#fff',
-  color: '#172033',
+  color: '#1a1a1e',
 };
 const fieldStyle = {
   display: 'grid',
@@ -736,7 +742,7 @@ const primaryButton = {
   height: '44px',
   border: 0,
   borderRadius: '8px',
-  background: '#087d73',
+  background: '#305cff',
   color: '#fff',
   fontWeight: 800,
   cursor: 'pointer',
@@ -746,7 +752,7 @@ const secondaryButton = {
   marginTop: '10px',
   border: 0,
   background: 'transparent',
-  color: '#087d73',
+  color: '#305cff',
   fontSize: '12px',
   cursor: 'pointer',
 };
@@ -763,7 +769,7 @@ const noticeStyle = {
   padding: '10px',
   borderRadius: '8px',
   background: '#ecfdf5',
-  color: '#047857',
+  color: '#48691b',
   fontSize: '12px',
 };
 const reminderStyle = {

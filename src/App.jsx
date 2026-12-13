@@ -8,6 +8,7 @@ import WorkspaceSettings from './components/WorkspaceSettings';
 import RetailBilling from './components/RetailBilling';
 import PurchaseOrdersDashboard from './components/PurchaseOrdersDashboard';
 import PaymentsDashboard from './components/PaymentsDashboard';
+import ClientMoneyDashboard from './components/ClientMoneyDashboard';
 import QuotationsDashboard from './components/QuotationsDashboard';
 import OrganizerDashboard from './components/OrganizerDashboard';
 import RecordsPage from './components/RecordsPage';
@@ -47,7 +48,7 @@ function InvoiceWorkspace() {
   const [activeTab, setActiveTab] = useState(() => {
     const savedTab = localStorage.getItem('billing_mvp_active_tab');
     const restoredTab = savedTab === 'dashboard' ? 'overview' : savedTab || 'overview';
-    const availableTabs = ['overview', 'billing', 'generator', 'clients', 'records'];
+    const availableTabs = ['overview', 'billing', 'generator', 'clients', 'records', 'projects'];
     if (!availableTabs.includes(restoredTab)) return 'overview';
     return restoredTab;
   });
@@ -70,6 +71,7 @@ function InvoiceWorkspace() {
   const [savedInvoiceNo, setSavedInvoiceNo] = useState(null);
   const [savedInvoiceId, setSavedInvoiceId] = useState(null);
   const [error, setError] = useState(null);
+  const [logoutError, setLogoutError] = useState('');
   const [financialTaxRules, setFinancialTaxRules] = useState([]);
   const [invoicesForTds, setInvoicesForTds] = useState([]);
 
@@ -77,7 +79,7 @@ function InvoiceWorkspace() {
   const previewRequestRef = useRef(0);
 
   const navigateToTab = (tab) => {
-    if (!['overview', 'billing', 'generator', 'clients', 'records'].includes(tab)) return;
+    if (!['overview', 'billing', 'generator', 'clients', 'records', 'projects'].includes(tab)) return;
     setActiveTab(tab);
     localStorage.setItem('billing_mvp_active_tab', tab);
   };
@@ -603,6 +605,7 @@ function InvoiceWorkspace() {
   const activePageLabel = {
     overview: 'Dashboard',
     clients: 'Clients',
+    projects: 'Projects & money',
     billing: 'Billing',
     generator: 'Invoice generator',
     settings: 'Settings',
@@ -651,11 +654,22 @@ function InvoiceWorkspace() {
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => supabase.auth.signOut()}
+            onClick={async () => {
+              setLogoutError('');
+              // A local sign-out clears this browser's session immediately and
+              // does not depend on the Auth API being reachable to revoke it.
+              try {
+                const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+                if (signOutError) throw signOutError;
+              } catch (signOutError) {
+                setLogoutError(signOutError.message || 'Could not clear the local sign-in session.');
+              }
+            }}
             style={{ borderRadius: '9px', padding: '9px 14px' }}
           >
             Sign out
           </button>
+          {logoutError && <span role="alert">{logoutError}</span>}
           {activeTab === 'generator' && (
             <button
               className="btn btn-sm"
@@ -739,8 +753,8 @@ function InvoiceWorkspace() {
             }}
           >
             <section style={{ width: 'min(560px, 100%)', padding: '28px', borderRadius: '16px', background: '#fff', boxShadow: '0 24px 70px rgba(0,0,0,.24)' }}>
-              <span style={{ color: '#087d73', fontSize: '10px', fontWeight: 800, letterSpacing: '1px' }}>WELCOME TO ICANBILL</span>
-              <h1 id="workspace-setup-title" style={{ margin: '8px 0', color: '#172033', fontSize: '25px' }}>Choose your workspace</h1>
+              <span style={{ color: '#305cff', fontSize: '10px', fontWeight: 800, letterSpacing: '1px' }}>WELCOME TO ICANBILL</span>
+              <h1 id="workspace-setup-title" style={{ margin: '8px 0', color: '#1a1a1e', fontSize: '25px' }}>Choose your workspace</h1>
               <p style={{ margin: '0 0 18px', color: '#687486', fontSize: '13px' }}>Pick the workspace that best fits your business. You can switch modes later in Settings.</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
                 {[
@@ -751,7 +765,7 @@ function InvoiceWorkspace() {
                     key={mode.id}
                     type="button"
                     onClick={() => changeWorkspaceMode(mode.id)}
-                    style={{ padding: '18px', border: '1px solid #dfe8e8', borderRadius: '12px', background: '#f9fcfb', color: '#26364a', textAlign: 'left', cursor: 'pointer' }}
+                    style={{ padding: '18px', border: '1px solid #dfe8e8', borderRadius: '12px', background: '#f9fcfb', color: '#1a1a1e', textAlign: 'left', cursor: 'pointer' }}
                   >
                     <strong style={{ display: 'block', marginBottom: '6px', fontSize: '15px' }}>{mode.title} Mode</strong>
                     <span style={{ color: '#718091', fontSize: '12px' }}>{mode.description}</span>
@@ -809,6 +823,13 @@ function InvoiceWorkspace() {
               }
               navigateToTab('generator');
             }}
+          />
+
+        ) : activeTab === 'projects' ? (
+
+          <ClientMoneyDashboard
+            onNavigate={navigateToTab}
+            workspaceMode={workspaceMode}
           />
 
         ) : activeTab === 'records' ? (
@@ -907,7 +928,7 @@ function InvoiceWorkspace() {
           <div
             className="generator-workspace"
             style={{
-              background: '#f7f9fc'
+              background: '#f3f3f4'
             }}
           >
 
@@ -1059,7 +1080,7 @@ function InvoiceWorkspace() {
                 background: '#fff',
                 fontSize: '13px',
                 fontWeight: '600',
-                color: '#00665e',
+                color: '#305cff',
                 cursor: 'pointer'
               }}
             >
@@ -1091,7 +1112,7 @@ function InvoiceWorkspace() {
                 background: '#fff',
                 fontSize: '13px',
                 fontWeight: '600',
-                color: '#00665e',
+                color: '#305cff',
                 cursor: 'pointer'
               }}
             >

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="logoTitle">
   <title id="logoTitle">iCanBill</title>
-  <rect width="48" height="48" rx="14" fill="#075a50"/>
+  <rect width="48" height="48" rx="14" fill="#1a1a1e"/>
   <path d="M15 10.5h18v27l-4.5-2.8-4.5 2.8-4.5-2.8-4.5 2.8v-27Z" fill="#f3fffc"/>
-  <path d="M20 18h8M20 23h8" stroke="#1ba5b8" stroke-linecap="round" stroke-width="2.4"/>
-  <path d="m20 29 2.5 2.5 5.5-5.5" fill="none" stroke="#8cc63f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/>
+  <path d="M20 18h8M20 23h8" stroke="#305cff" stroke-linecap="round" stroke-width="2.4"/>
+  <path d="m20 29 2.5 2.5 5.5-5.5" fill="none" stroke="#b8fa4e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/>
 </svg>

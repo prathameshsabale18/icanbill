@@ -198,7 +198,7 @@ export default function SubscriptionDashboard({
           )}
           {creditHistory.length > 0 && (
             <details style={{ marginTop: 16 }}>
-              <summary style={{ color: '#087d73', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Recent AI credit activity</summary>
+              <summary style={{ color: '#305cff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Recent AI credit activity</summary>
               <ul style={{ display: 'grid', gap: 7, margin: '12px 0 0', padding: 0, listStyle: 'none' }}>
                 {creditHistory.map(transaction => (
                   <li key={transaction.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#475569', fontSize: 12 }}>
@@ -283,7 +283,7 @@ function UsageMeter({ label, used, limit, format }) {
       <span>{label}</span>
       <strong>{format(used || 0)} / {format(limit || 0)}</strong>
       <div style={{ height: 6, borderRadius: 4, background: '#e7edf1', overflow: 'hidden' }}>
-        <span style={{ display: 'block', height: '100%', width: `${percentage}%`, background: percentage >= 90 ? '#d97706' : '#087d73' }} />
+        <span style={{ display: 'block', height: '100%', width: `${percentage}%`, background: percentage >= 90 ? '#d97706' : '#305cff' }} />
       </div>
     </div>
   );
@@ -296,7 +296,7 @@ function formatBytes(value) {
 }
 
 const resourceCardStyle = { margin: '18px 0', padding: 22, border: '1px solid #e3e9ef', borderRadius: 14, background: '#fff' };
-const resourceHeadingStyle = { margin: '0 0 5px', color: '#172033', fontSize: 18 };
+const resourceHeadingStyle = { margin: '0 0 5px', color: '#1a1a1e', fontSize: 18 };
 const resourceCopyStyle = { margin: 0, color: '#788496', fontSize: 12, lineHeight: 1.5 };
 const resourceGridStyle = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginTop: 16 };
 const creditSummaryStyle = { display: 'grid', gap: 7, padding: 14, border: '1px solid #e3e9ef', borderRadius: 10, color: '#687486', fontSize: 12 };

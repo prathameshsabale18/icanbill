@@ -674,13 +674,13 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
     Number(amountReceived === '' ? totals.grandTotal : amountReceived) - totals.grandTotal
   );
   return (
-    <div className="retail-shell" style={{ display: 'flex', minHeight: 'calc(100vh - 68px)', background: '#f7f9fc' }}>
+    <div className="retail-shell" style={{ display: 'flex', minHeight: 'calc(100vh - 68px)', background: '#f3f3f4' }}>
       <WorkspaceSidebar activeView="retail" onNavigate={onNavigate} workspaceMode={workspaceMode} />
       <main className="retail-main" style={{ flex: 1, minWidth: 0, padding: '24px', boxSizing: 'border-box' }}>
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
           <div>
-            <div style={{ color: '#087d73', fontSize: '11px', fontWeight: 800, letterSpacing: '.08em' }}>RETAIL / CHECKOUT</div>
-            <h1 style={{ margin: '5px 0', color: '#172033' }}>Barcode billing</h1>
+            <div style={{ color: '#305cff', fontSize: '11px', fontWeight: 800, letterSpacing: '.08em' }}>RETAIL / CHECKOUT</div>
+            <h1 style={{ margin: '5px 0', color: '#1a1a1e' }}>Barcode billing</h1>
             <p style={{ margin: 0, color: '#788496', fontSize: '13px' }}>Scan a product barcode, or find it by name, size, or colour.</p>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -725,8 +725,8 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
 
         <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, .8fr)', gap: '12px', marginBottom: '18px' }}>
           <div style={cardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', color: '#173b36', fontWeight: 700 }}>
-              <TrendingUp size={16} color="#087d73" /> Recent transactions
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', color: '#1a1a1e', fontWeight: 700 }}>
+              <TrendingUp size={16} color="#305cff" /> Recent transactions
             </div>
             {sales.slice(0, 4).length ? sales.slice(0, 4).map(invoice => (
               <div key={invoice.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '8px 0', borderTop: '1px solid #edf1f4', fontSize: '12px' }}>
@@ -736,8 +736,8 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
             )) : <p style={{ margin: 0, color: '#8792a0', fontSize: '12px' }}>Sales will appear here after the first checkout.</p>}
           </div>
           <div style={cardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', color: '#173b36', fontWeight: 700 }}>
-              <Package size={16} color="#087d73" /> Best-selling products
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', color: '#1a1a1e', fontWeight: 700 }}>
+              <Package size={16} color="#305cff" /> Best-selling products
             </div>
             {bestSellingProducts.length ? bestSellingProducts.map(item => (
               <div key={item.name} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '8px 0', borderTop: '1px solid #edf1f4', fontSize: '12px' }}>
@@ -799,7 +799,7 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
           </section>
 
           <aside style={{ ...cardStyle, position: 'sticky', top: '18px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '9px', marginBottom: '18px', color: '#172033', fontWeight: 700 }}><ShoppingCart size={18} color="#087d73" /> Current bill</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '9px', marginBottom: '18px', color: '#1a1a1e', fontWeight: 700 }}><ShoppingCart size={18} color="#305cff" /> Current bill</div>
             <label style={labelStyle} htmlFor="retail-customer">Customer (optional)</label>
             <input id="retail-customer" value={customerName} onChange={event => setCustomerName(event.target.value)} placeholder="Walk-in customer" style={inputStyle} />
             <label style={{ ...labelStyle, marginTop: '16px' }} htmlFor="retail-discount">Bill discount (%)</label>
@@ -835,7 +835,7 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
             <div style={summaryRow}><span>Discount</span><strong>-{money(discountAmount)}</strong></div>
             <div style={summaryRow}><span>GST (existing billing calculation)</span><strong>{money(totals.totalTax)}</strong></div>
             {changeDue > 0 && <div style={summaryRow}><span>Change due</span><strong>{money(changeDue)}</strong></div>}
-            <div style={{ ...summaryRow, paddingTop: '14px', borderTop: '1px solid #e8edf1', fontSize: '18px', color: '#087d73' }}><strong>Total</strong><strong>{money(totals.grandTotal)}</strong></div>
+            <div style={{ ...summaryRow, paddingTop: '14px', borderTop: '1px solid #e8edf1', fontSize: '18px', color: '#305cff' }}><strong>Total</strong><strong>{money(totals.grandTotal)}</strong></div>
             <button type="button" disabled={busy || cart.length === 0} onClick={checkout} style={{ ...primaryButton, width: '100%', marginTop: '18px', opacity: busy || cart.length === 0 ? .55 : 1 }}>
               {busy ? 'Saving sale…' : `Complete sale · ${money(totals.grandTotal)}`}
             </button>
@@ -845,7 +845,7 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
 
         <section style={{ ...cardStyle, marginTop: '18px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-            <div><h2 style={{ margin: 0, fontSize: '17px', color: '#172033' }}>Inventory</h2><p style={{ margin: '4px 0 0', color: '#788496', fontSize: '12px' }}>Each variant keeps its own barcode, size, colour, price, and stock. CSV columns: product, barcode, selling_price, stock.</p></div>
+            <div><h2 style={{ margin: 0, fontSize: '17px', color: '#1a1a1e' }}>Inventory</h2><p style={{ margin: '4px 0 0', color: '#788496', fontSize: '12px' }}>Each variant keeps its own barcode, size, colour, price, and stock. CSV columns: product, barcode, selling_price, stock.</p></div>
             <span style={{ color: '#788496', fontSize: '12px' }}>{products.length} products</span>
           </div>
           <div style={{ overflowX: 'auto' }}>
@@ -862,7 +862,7 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
                 <span>{product.purchase_price == null ? '—' : money(product.purchase_price)}</span>
                 <span>{money(readPrice(product))}</span>
                 <span>{stock}</span>
-                <span style={{ color: stock === 0 ? '#c34b4b' : stock <= 5 ? '#9a6a18' : '#087d73' }}>{stock === 0 ? 'Out' : stock <= 5 ? 'Low' : 'Available'}</span>
+                <span style={{ color: stock === 0 ? '#c34b4b' : stock <= 5 ? '#9a6a18' : '#305cff' }}>{stock === 0 ? 'Out' : stock <= 5 ? 'Low' : 'Available'}</span>
                 <span style={{ display: 'flex', gap: '5px' }}><input aria-label={`Set stock for ${productName(product)}`} type="number" min="0" step="1" value={stockValue} onChange={event => setStockEdits(current => ({ ...current, [product.id]: event.target.value }))} style={{ width: '52px', padding: '5px', border: '1px solid #dce3e9', borderRadius: '5px' }} /><button type="button" disabled={String(stockValue) === String(stock)} onClick={() => saveStock(product)} style={{ ...iconButton, minWidth: '36px', opacity: String(stockValue) === String(stock) ? .45 : 1 }}>Save</button></span>
                 <span style={{ display: 'flex', gap: '4px' }}>
                   <button type="button" title={`Edit ${productName(product)}`} onClick={() => editProduct(product)} style={iconButton}><Pencil size={14} /></button>
@@ -879,7 +879,7 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
         <div style={modalBackdrop} onMouseDown={event => event.target === event.currentTarget && setShowProductForm(false)}>
           <form onSubmit={saveProduct} style={modalStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <div><h2 style={{ margin: 0, color: '#172033', fontSize: '19px' }}>{editingProductId ? 'Edit catalog product' : 'Add catalog product'}</h2><p style={{ margin: '5px 0 0', color: '#788496', fontSize: '12px' }}>Each barcode identifies one product variant.</p></div>
+              <div><h2 style={{ margin: 0, color: '#1a1a1e', fontSize: '19px' }}>{editingProductId ? 'Edit catalog product' : 'Add catalog product'}</h2><p style={{ margin: '5px 0 0', color: '#788496', fontSize: '12px' }}>Each barcode identifies one product variant.</p></div>
               <button type="button" onClick={() => setShowProductForm(false)} style={iconButton}>×</button>
             </div>
             <div style={formGrid}>
@@ -909,7 +909,7 @@ export default function RetailBilling({ onNavigate, workspaceMode, onCheckout })
         <div style={modalBackdrop} onMouseDown={event => event.target === event.currentTarget && setCameraOpen(false)}>
           <section aria-label="Camera barcode scanner" style={{ ...modalStyle, width: 'min(540px, 100%)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-              <div><h2 style={{ margin: 0, color: '#172033', fontSize: '19px' }}>Scan a barcode</h2><p style={{ margin: '5px 0 0', color: '#788496', fontSize: '12px' }}>Hold the product barcode inside the camera frame.</p></div>
+              <div><h2 style={{ margin: 0, color: '#1a1a1e', fontSize: '19px' }}>Scan a barcode</h2><p style={{ margin: '5px 0 0', color: '#788496', fontSize: '12px' }}>Hold the product barcode inside the camera frame.</p></div>
               <button type="button" aria-label="Close camera scanner" onClick={() => setCameraOpen(false)} style={iconButton}><X size={16} /></button>
             </div>
             <video ref={videoRef} autoPlay muted playsInline style={{ display: 'block', width: '100%', maxHeight: '55vh', borderRadius: '9px', background: '#142723', objectFit: 'cover' }} />
@@ -925,14 +925,14 @@ function RetailMetric({ label, value, note, warning = false }) {
   return (
     <div style={{ ...cardStyle, minWidth: 0, borderColor: warning ? '#eadbb5' : '#e3e9ef' }}>
       <div style={{ color: '#8792a0', fontSize: '10px', fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase' }}>{label}</div>
-      <strong style={{ display: 'block', marginTop: '8px', color: warning ? '#9a6a18' : '#173b36', fontSize: '21px', overflowWrap: 'anywhere' }}>{value}</strong>
+      <strong style={{ display: 'block', marginTop: '8px', color: warning ? '#9a6a18' : '#1a1a1e', fontSize: '21px', overflowWrap: 'anywhere' }}>{value}</strong>
       <small style={{ display: 'block', marginTop: '5px', color: '#8792a0', fontSize: '10px' }}>{note}</small>
     </div>
   );
 }
 
 const cardStyle = { padding: '20px', border: '1px solid #e3e9ef', borderRadius: '12px', background: '#fff', boxSizing: 'border-box' };
-const inputStyle = { width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '10px 11px', border: '1px solid #dce3e9', borderRadius: '7px', color: '#172033', background: '#fff', outlineColor: '#087d73' };
+const inputStyle = { width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '10px 11px', border: '1px solid #dce3e9', borderRadius: '7px', color: '#1a1a1e', background: '#fff', outlineColor: '#305cff' };
 const labelStyle = { display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '8px', color: '#394456', fontSize: '12px', fontWeight: 700 };
 const tableHeaderStyle = { display: 'grid', gridTemplateColumns: 'minmax(180px, 2fr) minmax(75px, .8fr) minmax(65px, .6fr) minmax(60px, .6fr) 32px', gap: '10px', padding: '10px', background: '#f6f9fa', color: '#788496', fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.04em', minWidth: '600px' };
 const cartRowStyle = { display: 'grid', gridTemplateColumns: 'minmax(180px, 2fr) minmax(75px, .8fr) minmax(65px, .6fr) minmax(60px, .6fr) 32px', alignItems: 'center', gap: '10px', padding: '11px 10px', borderTop: '1px solid #edf1f4', color: '#394456', fontSize: '12px', minWidth: '600px' };
@@ -940,9 +940,9 @@ const qtyInputStyle = { width: '62px', padding: '6px', border: '1px solid #dce3e
 const iconButton = { display: 'grid', placeItems: 'center', width: '30px', height: '30px', border: 0, borderRadius: '6px', background: '#f5f7f9', color: '#697586', cursor: 'pointer' };
 const resultButton = { display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '11px', border: 0, borderBottom: '1px solid #edf1f4', background: '#fff', color: '#243044', textAlign: 'left', cursor: 'pointer' };
 const summaryRow = { display: 'flex', justifyContent: 'space-between', gap: '12px', paddingTop: '12px', color: '#596477', fontSize: '13px' };
-const primaryButton = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px', padding: '10px 14px', border: 0, borderRadius: '7px', background: '#087d73', color: '#fff', fontWeight: 700, cursor: 'pointer' };
+const primaryButton = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px', padding: '10px 14px', border: 0, borderRadius: '7px', background: '#305cff', color: '#fff', fontWeight: 700, cursor: 'pointer' };
 const secondaryButton = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px', padding: '9px 13px', border: '1px solid #dce3e9', borderRadius: '7px', background: '#fff', color: '#394456', fontWeight: 600, cursor: 'pointer' };
-const noticeStyle = { padding: '10px 12px', borderRadius: '7px', background: '#effaf5', color: '#16724e', fontSize: '13px' };
+const noticeStyle = { padding: '10px 12px', borderRadius: '7px', background: '#effaf5', color: '#48691b', fontSize: '13px' };
 const errorStyle = { padding: '10px 12px', borderRadius: '7px', background: '#fff2f1', color: '#b43f39', fontSize: '13px' };
 const modalBackdrop = { position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: '20px', background: 'rgba(20,30,45,.42)' };
 const modalStyle = { width: 'min(560px, 100%)', maxHeight: '90vh', overflowY: 'auto', padding: '22px', borderRadius: '13px', background: '#fff', boxSizing: 'border-box' };

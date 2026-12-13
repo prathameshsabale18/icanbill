@@ -51,7 +51,7 @@ const editInputStyle = {
   border: '1px solid #b8dcd7',
   borderRadius: '6px',
   background: '#ffffff',
-  color: '#172033',
+  color: '#1a1a1e',
   fontSize: '12px',
   boxSizing: 'border-box',
 };
@@ -62,6 +62,8 @@ export default function Dashboard({
   workspaceMode = 'business'
 }) {
   const [invoices, setInvoices] = useState([]);
+  const [workspaceProjects, setWorkspaceProjects] = useState([]);
+  const [paymentAllocations, setPaymentAllocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -115,6 +117,12 @@ export default function Dashboard({
           error.message
         );
       } else {
+        const [projectResult, allocationResult] = await Promise.all([
+          localData.from('projects').select('*'),
+          localData.from('payment_allocations').select('*'),
+        ]);
+        setWorkspaceProjects(projectResult.data || []);
+        setPaymentAllocations(allocationResult.data || []);
         const records = data || [];
 
         const normalizedRecords = await Promise.all(
@@ -220,6 +228,14 @@ export default function Dashboard({
   const fetchInvoiceDetails = async invoice => {
     setSelectedInvoice(invoice);
     setLoadingDetails(true);
+
+    // The invoice snapshot already carries its item details. Use those first
+    // so opening an invoice does not depend on a second round trip succeeding.
+    if (Array.isArray(invoice.items) && invoice.items.length) {
+      setInvoiceItems(invoice.items);
+      setLoadingDetails(false);
+      return;
+    }
 
     try {
       const { data, error } = await localData
@@ -995,7 +1011,7 @@ export default function Dashboard({
         case 'Paid':
           return {
             bg: '#f0fdf4',
-            color: '#166534',
+            color: '#48691b',
             border: '#dcfce7'
           };
 
@@ -1045,7 +1061,7 @@ export default function Dashboard({
             size={12}
             style={{
               marginLeft: '6px',
-              color: '#00665e'
+              color: '#305cff'
             }}
           />
         )
@@ -1054,7 +1070,7 @@ export default function Dashboard({
             size={12}
             style={{
               marginLeft: '6px',
-              color: '#00665e'
+              color: '#305cff'
             }}
           />
         );
@@ -1102,8 +1118,8 @@ export default function Dashboard({
         borderRadius: 0,
         boxShadow: 'none',
         fontFamily:
-          'Inter, system-ui, sans-serif',
-        color: '#172033',
+          'Manrope, system-ui, sans-serif',
+        color: '#1a1a1e',
         boxSizing: 'border-box',
         overflow: 'hidden'
       }}
@@ -1126,7 +1142,7 @@ export default function Dashboard({
           width: '100%',
           background: '#f7fbfb',
           borderTop:
-            '4px solid #1ba5b8'
+            '4px solid #305cff'
         }}
       >
 
@@ -1158,7 +1174,7 @@ export default function Dashboard({
                 style={{
                   fontSize: '28px',
                   fontWeight: '700',
-                  color: '#172033',
+                  color: '#1a1a1e',
                   margin: 0,
                   letterSpacing:
                     '-0.4px'
@@ -1347,7 +1363,7 @@ export default function Dashboard({
                     background:
                       '#f8fafc',
                     color:
-                      '#0f172a',
+                      '#1a1a1e',
                     boxSizing:
                       'border-box'
                   }}
@@ -1410,12 +1426,12 @@ export default function Dashboard({
                     borderColor:
                       statusFilter ===
                       status
-                        ? '#00665e'
+                        ? '#305cff'
                         : '#e2e8f0',
                     background:
                       statusFilter ===
                       status
-                        ? '#00665e'
+                        ? '#305cff'
                         : '#fff',
                     color:
                       statusFilter ===
@@ -1444,7 +1460,7 @@ export default function Dashboard({
               gap: '16px',
               padding: '20px',
               marginBottom: '28px',
-              background: '#e6f7f9',
+              background: '#edf1ff',
               border:
                 '1px solid #b8dcd7',
               borderRadius: '12px'
@@ -1728,7 +1744,7 @@ export default function Dashboard({
                 borderRadius:
                   '8px',
                 background:
-                  '#00665e',
+                  '#305cff',
                 color: '#fff',
                 fontSize:
                   '14px',
@@ -1783,7 +1799,7 @@ export default function Dashboard({
                   <strong
                     style={{
                       color:
-                        '#172033'
+                        '#1a1a1e'
                     }}
                   >
                     {reportTotals.count}
@@ -1811,7 +1827,7 @@ export default function Dashboard({
                   <strong
                     style={{
                       color:
-                        '#172033'
+                        '#1a1a1e'
                     }}
                   >
                     {reportRange.start ||
@@ -1937,7 +1953,7 @@ export default function Dashboard({
                       fontWeight:
                         '700',
                       color:
-                        '#172033'
+                        '#1a1a1e'
                     }}
                   >
                     {value}
@@ -1977,7 +1993,7 @@ export default function Dashboard({
                 className="spin"
                 size={32}
                 style={{
-                  color: '#00665e'
+                  color: '#305cff'
                 }}
               />
             </div>
@@ -2243,6 +2259,9 @@ export default function Dashboard({
                     >
                       SGST
                     </th>
+                    <th style={{ padding: '16px 20px' }}>Project</th>
+                    <th style={{ padding: '16px 20px' }}>Amount paid</th>
+                    <th style={{ padding: '16px 20px' }}>Outstanding</th>
 
                     <th
                       style={{
@@ -2316,6 +2335,13 @@ export default function Dashboard({
                         calculateInvoiceReportTotals(
                           inv
                         );
+                      const recordedPaid = paymentAllocations
+                        .filter(row => String(row.invoice_id) === String(inv.id))
+                        .reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+                      const paidAmount = Math.min(calculatedTotals.grandTotal,
+                        Math.max(recordedPaid, Number(inv.amount_paid) || 0,
+                          String(inv.status).toLowerCase() === 'paid' ? calculatedTotals.grandTotal : 0));
+                      const project = workspaceProjects.find(row => String(row.id) === String(inv.project_id));
 
                       return (
                         <tr
@@ -2352,7 +2378,7 @@ export default function Dashboard({
                               fontWeight:
                                 '600',
                               color:
-                                '#00665e'
+                                '#305cff'
                             }}
                           >
                             #{inv.invoice_no}
@@ -2386,7 +2412,7 @@ export default function Dashboard({
                                 fontWeight:
                                   '600',
                                 color:
-                                  '#0f172a',
+                                  '#1a1a1e',
                                 maxWidth:
                                   '230px',
                                 display:
@@ -2506,7 +2532,7 @@ export default function Dashboard({
                               fontWeight:
                                 '700',
                               color:
-                                '#0f172a'
+                                '#1a1a1e'
                             }}
                           >
                             ₹
@@ -2543,6 +2569,10 @@ export default function Dashboard({
                             )}
                           </td>
 
+                          <td style={{ padding: '18px 20px', color: '#475569' }}>{project?.name || '—'}</td>
+                          <td style={{ padding: '18px 20px', color: '#475569', whiteSpace: 'nowrap' }}>₹{paidAmount.toFixed(2)}</td>
+                          <td style={{ padding: '18px 20px', color: '#475569', whiteSpace: 'nowrap' }}>₹{Math.max(0, calculatedTotals.grandTotal - paidAmount).toFixed(2)}</td>
+
                           <td
                             style={{
                               padding:
@@ -2556,6 +2586,7 @@ export default function Dashboard({
                             <select
                               value={[
                                 'Paid',
+                                'Partially Paid',
                                 'Pending',
                                 'Cancelled'
                               ].includes(
@@ -2596,6 +2627,7 @@ export default function Dashboard({
                               <option value="Paid">
                                 Paid
                               </option>
+                              <option value="Partially Paid">Partially Paid</option>
 
                               <option value="Pending">
                                 Pending
@@ -2641,13 +2673,13 @@ export default function Dashboard({
                                 }
                                 style={{
                                   background:
-                                    '#e6f3f2',
+                                    '#edf1ff',
                                   border:
                                     'none',
                                   cursor:
                                     'pointer',
                                   color:
-                                    '#00665e',
+                                    '#305cff',
                                   padding:
                                     '8px',
                                   borderRadius:
@@ -2701,7 +2733,7 @@ export default function Dashboard({
                                 style={{
                                   background:
                                     inv.pdf_storage_path
-                                      ? '#e6f3f2'
+                                      ? '#edf1ff'
                                       : '#f8fafc',
                                   border:
                                     'none',
@@ -2711,7 +2743,7 @@ export default function Dashboard({
                                       : 'not-allowed',
                                   color:
                                     inv.pdf_storage_path
-                                      ? '#00665e'
+                                      ? '#305cff'
                                       : '#cbd5e1',
                                   padding:
                                     '8px',
@@ -2848,7 +2880,7 @@ export default function Dashboard({
                     fontSize: '20px',
                     fontWeight: '700',
                     color:
-                      '#0f172a',
+                      '#1a1a1e',
                     margin: 0
                   }}
                 >
@@ -2938,7 +2970,7 @@ export default function Dashboard({
                     fontWeight:
                       '600',
                     color:
-                      '#0f172a',
+                      '#1a1a1e',
                     marginTop:
                       '4px'
                   }}
@@ -2976,7 +3008,7 @@ export default function Dashboard({
                     fontWeight:
                       '600',
                     color:
-                      '#0f172a',
+                      '#1a1a1e',
                     marginTop:
                       '4px'
                   }}
@@ -3014,7 +3046,7 @@ export default function Dashboard({
                     fontWeight:
                       '500',
                     color:
-                      '#0f172a',
+                      '#1a1a1e',
                     marginTop:
                       '4px'
                   }}
@@ -3049,7 +3081,7 @@ export default function Dashboard({
                     fontWeight:
                       '500',
                     color:
-                      '#0f172a',
+                      '#1a1a1e',
                     marginTop:
                       '4px'
                   }}
@@ -3086,7 +3118,7 @@ export default function Dashboard({
                     fontWeight:
                       '600',
                     color:
-                      '#00665e',
+                      '#305cff',
                     marginTop:
                       '4px'
                   }}
@@ -3120,7 +3152,7 @@ export default function Dashboard({
                     fontWeight:
                       '700',
                     color:
-                      '#16a34a',
+                      '#48691b',
                     marginTop:
                       '4px'
                   }}
@@ -3150,7 +3182,7 @@ export default function Dashboard({
                   fontWeight:
                     '700',
                   color:
-                    '#0f172a',
+                    '#1a1a1e',
                   marginBottom:
                     '14px'
                 }}
@@ -3173,7 +3205,7 @@ export default function Dashboard({
                     size={20}
                     style={{
                       color:
-                        '#00665e'
+                        '#305cff'
                     }}
                   />
                 </div>
@@ -3309,7 +3341,7 @@ export default function Dashboard({
                                 fontWeight:
                                   '500',
                                 color:
-                                  '#0f172a'
+                                  '#1a1a1e'
                               }}
                             >
                               {
@@ -3377,7 +3409,7 @@ export default function Dashboard({
                                 fontWeight:
                                   '600',
                                 color:
-                                  '#0f172a'
+                                  '#1a1a1e'
                               }}
                             >
                               ₹
@@ -3419,7 +3451,7 @@ export default function Dashboard({
                 }
                 style={{
                   background:
-                    '#00665e',
+                    '#305cff',
                   color: '#fff',
                   border: 'none',
                   padding:
@@ -3468,7 +3500,7 @@ export default function Dashboard({
             style={{
               background: '#ffffff',
               borderTop:
-                '5px solid #1ba5b8',
+                '5px solid #305cff',
               borderRadius:
                 '14px',
               width: '100%',
@@ -3504,7 +3536,7 @@ export default function Dashboard({
                   fontWeight:
                     '700',
                   color:
-                    '#0f172a',
+                    '#1a1a1e',
                   margin: 0
                 }}
               >
@@ -3720,7 +3752,7 @@ export default function Dashboard({
                       fontWeight:
                         '700',
                       color:
-                        '#00665e'
+                        '#305cff'
                     }}
                   >
                     Products and material lines
@@ -3755,9 +3787,9 @@ export default function Dashboard({
                       padding:
                         '6px 10px',
                       background:
-                        '#e6f7f9',
+                        '#edf1ff',
                       color:
-                        '#00665e',
+                        '#305cff',
                       fontSize:
                         '12px',
                       fontWeight:
@@ -4025,7 +4057,7 @@ export default function Dashboard({
                     marginTop:
                       '8px',
                     color:
-                      '#00665e',
+                      '#305cff',
                     fontSize:
                       '13px',
                     fontWeight:
@@ -4159,7 +4191,7 @@ export default function Dashboard({
                   }
                   style={{
                     background:
-                      '#00665e',
+                      '#305cff',
                     color: '#fff',
                     border:
                       'none',

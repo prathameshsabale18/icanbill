@@ -113,16 +113,16 @@ export default function WorkspaceSettings({
       <main className="workspace-settings-main">
         <div style={{ maxWidth: '900px', margin: '0 auto' }}>
           <div style={{ marginBottom: '24px' }}>
-            <div style={{ color: '#087d73', fontSize: '11px', fontWeight: 800, letterSpacing: '.08em' }}>
+            <div style={{ color: '#305cff', fontSize: '11px', fontWeight: 800, letterSpacing: '.08em' }}>
               ICANBILL / PREFERENCES
             </div>
-            <h1 style={{ margin: '8px 0', color: '#172033', fontSize: '28px' }}>Workspace settings</h1>
+            <h1 style={{ margin: '8px 0', color: '#1a1a1e', fontSize: '28px' }}>Workspace settings</h1>
             <p style={{ margin: 0, color: '#687486' }}>
               Choose the tools shown for your business. Switching modes keeps your customers, products, orders, and invoices unchanged.
             </p>
           </div>
           <section aria-labelledby="workspace-mode-heading" style={{ padding: '24px', border: '1px solid #e3e9ef', borderRadius: '14px', background: '#fff' }}>
-            <h2 id="workspace-mode-heading" style={{ margin: '0 0 6px', color: '#172033', fontSize: '18px' }}>Workspace mode</h2>
+            <h2 id="workspace-mode-heading" style={{ margin: '0 0 6px', color: '#1a1a1e', fontSize: '18px' }}>Workspace mode</h2>
             <p style={{ margin: '0 0 18px', color: '#788496', fontSize: '13px' }}>You can switch modes at any time from Settings.</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
               {modes.map(({ id, title, description, icon: Icon }) => {
@@ -135,7 +135,7 @@ export default function WorkspaceSettings({
                       gap: '14px',
                       alignItems: 'flex-start',
                       padding: '18px',
-                      border: `1px solid ${selected ? '#087d73' : '#e3e9ef'}`,
+                      border: `1px solid ${selected ? '#305cff' : '#e3e9ef'}`,
                       borderRadius: '11px',
                       background: selected ? '#f0faf8' : '#fff',
                       cursor: 'pointer',
@@ -147,24 +147,24 @@ export default function WorkspaceSettings({
                       value={id}
                       checked={selected}
                       onChange={() => onWorkspaceModeChange(id)}
-                      style={{ marginTop: '3px', accentColor: '#087d73' }}
+                      style={{ marginTop: '3px', accentColor: '#305cff' }}
                     />
-                    <Icon size={20} color={selected ? '#087d73' : '#657184'} />
+                    <Icon size={20} color={selected ? '#305cff' : '#657184'} />
                     <span>
-                      <strong style={{ display: 'block', marginBottom: '5px', color: '#172033', fontSize: '14px' }}>{title}</strong>
+                      <strong style={{ display: 'block', marginBottom: '5px', color: '#1a1a1e', fontSize: '14px' }}>{title}</strong>
                       <span style={{ display: 'block', color: '#788496', fontSize: '12px', lineHeight: 1.5 }}>{description}</span>
                     </span>
                   </label>
                 );
               })}
             </div>
-            <div role="status" style={{ marginTop: '18px', color: '#087d73', fontSize: '12px', fontWeight: 600 }}>
+            <div role="status" style={{ marginTop: '18px', color: '#305cff', fontSize: '12px', fontWeight: 600 }}>
               Current mode: {workspaceMode === 'retail' ? 'Retail' : 'Business'}
             </div>
           </section>
 
           <section aria-labelledby="new-business-heading" style={{ marginTop: 18, padding: 24, border: '1px solid #e3e9ef', borderRadius: 14, background: '#fff' }}>
-            <h2 id="new-business-heading" style={{ margin: '0 0 6px', color: '#172033', fontSize: 18 }}>Add a business</h2>
+            <h2 id="new-business-heading" style={{ margin: '0 0 6px', color: '#1a1a1e', fontSize: 18 }}>Add a business</h2>
             <p style={{ margin: '0 0 18px', color: '#788496', fontSize: 13 }}>Each business has separate data, team members, storage, AI credits, and its own subscription. New businesses do not inherit a trial or plan.</p>
             <form onSubmit={createBusiness} style={{ display: 'grid', gap: 12, maxWidth: 460 }}>
               <label style={fieldLabelStyle}>Business name
@@ -175,14 +175,14 @@ export default function WorkspaceSettings({
                   <option value="business">Business</option><option value="retail">Retail</option>
                 </select>
               </label>
-              <button type="submit" disabled={creatingBusiness} style={{ justifySelf: 'start', border: 0, borderRadius: 8, padding: '10px 14px', background: '#087d73', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+              <button type="submit" disabled={creatingBusiness} style={{ justifySelf: 'start', border: 0, borderRadius: 8, padding: '10px 14px', background: '#305cff', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
                 {creatingBusiness ? 'Creating…' : 'Create business and choose a plan'}
               </button>
             </form>
           </section>
 
           <section aria-labelledby="business-team-heading" style={{ marginTop: 18, padding: 24, border: '1px solid #e3e9ef', borderRadius: 14, background: '#fff' }}>
-            <h2 id="business-team-heading" style={{ margin: '0 0 6px', color: '#172033', fontSize: 18 }}>Business team</h2>
+            <h2 id="business-team-heading" style={{ margin: '0 0 6px', color: '#1a1a1e', fontSize: 18 }}>Business team</h2>
             <p style={{ margin: '0 0 18px', color: '#788496', fontSize: 13 }}>
               Each business has its own team and user limit. Add accounts that already use iCanBill; email invitations are not enabled yet.
             </p>
@@ -192,7 +192,7 @@ export default function WorkspaceSettings({
                   {team.members.map(member => (
                     <div key={member.user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: 12, border: '1px solid #e3e9ef', borderRadius: 9 }}>
                       <div>
-                        <strong style={{ display: 'block', color: '#172033', fontSize: 13 }}>{member.display_name || member.email || 'Business member'}</strong>
+                        <strong style={{ display: 'block', color: '#1a1a1e', fontSize: 13 }}>{member.display_name || member.email || 'Business member'}</strong>
                         <small style={{ display: 'block', marginTop: 3, color: '#788496', fontSize: 11 }}>{permissionSummary(member)}</small>
                         <span style={{ color: '#788496', fontSize: 12 }}>{member.email} · {member.role}</span>
                       </div>
@@ -206,7 +206,7 @@ export default function WorkspaceSettings({
                 </div>
                 {team.can_manage && !account?.subscription?.read_only && (
                   <form onSubmit={addTeamMember} style={{ display: 'grid', gap: 12, marginTop: 20, paddingTop: 18, borderTop: '1px solid #e3e9ef' }}>
-                    <h3 style={{ margin: 0, color: '#172033', fontSize: 15 }}>Add or update a member</h3>
+                    <h3 style={{ margin: 0, color: '#1a1a1e', fontSize: 15 }}>Add or update a member</h3>
                     <label style={fieldLabelStyle}>Account email
                       <input required type="email" value={email} onChange={event => setEmail(event.target.value)} style={fieldInputStyle} />
                     </label>
@@ -244,7 +244,7 @@ export default function WorkspaceSettings({
                         </label>
                       </>}
                     </div>
-                    <button type="submit" disabled={team.member_count >= team.max_users} style={{ justifySelf: 'start', border: 0, borderRadius: 8, padding: '10px 14px', background: '#087d73', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                    <button type="submit" disabled={team.member_count >= team.max_users} style={{ justifySelf: 'start', border: 0, borderRadius: 8, padding: '10px 14px', background: '#305cff', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
                       Add member
                     </button>
                     {team.member_count >= team.max_users && <span style={{ color: '#b91c1c', fontSize: 12 }}>This plan has no available seats.</span>}
@@ -252,7 +252,7 @@ export default function WorkspaceSettings({
                 )}
             </>
             {teamError && <p role="alert" style={{ marginBottom: 0, color: '#b91c1c', fontSize: 13 }}>{teamError}</p>}
-            {teamNotice && <p role="status" style={{ marginBottom: 0, color: '#047857', fontSize: 13 }}>{teamNotice}</p>}
+            {teamNotice && <p role="status" style={{ marginBottom: 0, color: '#48691b', fontSize: 13 }}>{teamNotice}</p>}
           </section>
         </div>
       </main>
@@ -261,7 +261,7 @@ export default function WorkspaceSettings({
 }
 
 const fieldLabelStyle = { display: 'grid', gap: 6, color: '#475569', fontSize: 12, fontWeight: 700 };
-const fieldInputStyle = { width: '100%', minHeight: 40, boxSizing: 'border-box', border: '1px solid #d9e2e8', borderRadius: 8, padding: '0 10px', color: '#172033', background: '#fff' };
+const fieldInputStyle = { width: '100%', minHeight: 40, boxSizing: 'border-box', border: '1px solid #d9e2e8', borderRadius: 8, padding: '0 10px', color: '#1a1a1e', background: '#fff' };
 
 function permissionSummary(member) {
   if (member.role === 'owner') return 'Full control';

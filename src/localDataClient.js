@@ -3,10 +3,13 @@ import { supabase } from './supabaseClient';
 const TABLE_NAMES = [
   'clients',
   'documents',
+  'expenses',
   'invoice_items',
   'invoices',
   'orders',
+  'payment_allocations',
   'payments',
+  'projects',
   'products',
   'purchase_order_items',
   'purchase_orders',
@@ -157,7 +160,10 @@ async function getWorkspaceSnapshot() {
   }
   TABLE_NAMES.forEach(table => {
     if (!Array.isArray(data.tables[table])) {
-      throw new Error(`The server returned invalid ${table} workspace data.`);
+      const migrationHint = ['projects', 'expenses', 'payment_allocations'].includes(table)
+        ? ' Apply Supabase migration 20261208000000_client_project_payments.sql, then reload the app.'
+        : '';
+      throw new Error(`The server returned invalid ${table} workspace data.${migrationHint}`);
     }
   });
   return data;

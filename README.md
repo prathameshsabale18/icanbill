@@ -77,8 +77,9 @@ Apply every migration in timestamp order from the Supabase SQL Editor (or with t
 12. `supabase/migrations/20261205000000_atomic_invoice_numbers.sql`
 13. `supabase/migrations/20261206000000_create_independent_businesses.sql`
 14. `supabase/migrations/20261207000000_records_tax_rules_and_audit.sql`
+15. `supabase/migrations/20261208000000_client_project_payments.sql`
 
-The second migration creates subscription/code tables, the paid-account signup trigger, server-side workspace snapshots, private storage buckets, and access policies. Later migrations add plan/trial metadata, registered-device/session rules, selected-business context, expiry read-only access, plan entitlements, AI credit accounting, file-storage quotas, role assignments, seat enforcement, server-priced checkout orders, webhook event/payment records, independent business creation, and tenant scoped effective dated tax rules, financial audit history, and reminder delivery tracking. If Supabase email confirmation is enabled, customers must confirm their email before signing in. Apply all migrations in order before publishing the updated app.
+The second migration creates subscription/code tables, the paid-account signup trigger, server-side workspace snapshots, private storage buckets, and access policies. Later migrations add plan/trial metadata, registered-device/session rules, selected-business context, expiry read-only access, plan entitlements, AI credit accounting, file-storage quotas, role assignments, seat enforcement, server-priced checkout orders, webhook event/payment records, independent business creation, tenant-scoped effective-dated tax rules, financial audit history, reminder delivery tracking, and client project/expense/payment-allocation storage. If Supabase email confirmation is enabled, customers must confirm their email before signing in. Apply all migrations in order before publishing the updated app.
 
 ### Billing configuration (server-side only)
 

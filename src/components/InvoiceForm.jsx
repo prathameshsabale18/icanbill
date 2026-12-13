@@ -677,7 +677,7 @@ export default function InvoiceForm({
               </select>
             </div>
           </div>
-          {selectedTdsRule && <small style={{ display: 'block', marginTop: 8, color: tdsCalculation.eligible ? '#087d73' : '#a16207' }}>
+          {selectedTdsRule && <small style={{ display: 'block', marginTop: 8, color: tdsCalculation.eligible ? '#305cff' : '#a16207' }}>
             {tdsCalculation.eligible ? `Estimated TDS withholding: ₹${tdsCalculation.amount.toFixed(2)} (${tdsCalculation.reason}).` : `No TDS calculated: ${tdsCalculation.reason}.`}
           </small>}
 

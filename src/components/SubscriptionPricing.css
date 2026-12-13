@@ -4,7 +4,7 @@
   background:
     radial-gradient(ellipse at 50% 0, rgba(27, 165, 184, .12), transparent 42%),
     #f7fafc;
-  color: #172033;
+  color: #1a1a1e;
 }
 
 .pricing-header {
@@ -17,7 +17,7 @@
 
 .pricing-brand,
 .pricing-eyebrow {
-  color: #087d73;
+  color: #305cff;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.1px;
@@ -27,7 +27,7 @@
   border: 1px solid #d6e3e5;
   border-radius: 8px;
   background: #fff;
-  color: #087d73;
+  color: #305cff;
   padding: 9px 16px;
   font: inherit;
   font-size: 13px;
@@ -44,7 +44,7 @@
 .pricing-intro h1 {
   max-width: 700px;
   margin: 12px auto;
-  color: #172033;
+  color: #1a1a1e;
   font-size: clamp(30px, 5vw, 46px);
   letter-spacing: -1.6px;
   line-height: 1.08;
@@ -86,7 +86,7 @@
 
 .pricing-currency button.selected {
   background: #e8f7f6;
-  color: #087d73;
+  color: #305cff;
 }
 
 .pricing-cycle {
@@ -109,8 +109,8 @@
 }
 
 .pricing-cycle button.selected {
-  border-bottom-color: #087d73;
-  color: #087d73;
+  border-bottom-color: #305cff;
+  color: #305cff;
 }
 
 .pricing-table-wrap {
@@ -165,7 +165,7 @@
 }
 
 .pricing-plan-name {
-  color: #172033;
+  color: #1a1a1e;
   font-size: 15px;
   font-weight: 800;
 }
@@ -178,7 +178,7 @@
 }
 
 .pricing-table td strong {
-  color: #172033;
+  color: #1a1a1e;
   font-size: 18px;
   white-space: nowrap;
 }
@@ -191,7 +191,7 @@
 }
 
 .pricing-trial {
-  color: #087d73;
+  color: #305cff;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -201,7 +201,7 @@
   border: 1px solid #cfe0e0;
   border-radius: 8px;
   background: #fff;
-  color: #087d73;
+  color: #305cff;
   padding: 10px 14px;
   font: inherit;
   font-size: 12px;
@@ -211,8 +211,8 @@
 }
 
 .pricing-cta.featured {
-  border-color: #087d73;
-  background: #087d73;
+  border-color: #305cff;
+  background: #305cff;
   color: #fff;
 }
 
