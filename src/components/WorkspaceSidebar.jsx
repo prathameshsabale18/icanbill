@@ -12,7 +12,6 @@ export default function WorkspaceSidebar({ activeView, onNavigate }) {
     { id: 'generator', label: 'Invoice Generator', icon: FileSpreadsheet },
     { id: 'clients', label: 'Clients', icon: UsersRound },
     { id: 'projects', label: 'Projects & money', icon: BriefcaseBusiness },
-    { id: 'records', label: 'Records', icon: FileSpreadsheet },
   ];
 
   return (

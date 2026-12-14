@@ -11,7 +11,6 @@ import PaymentsDashboard from './components/PaymentsDashboard';
 import ClientMoneyDashboard from './components/ClientMoneyDashboard';
 import QuotationsDashboard from './components/QuotationsDashboard';
 import OrganizerDashboard from './components/OrganizerDashboard';
-import RecordsPage from './components/RecordsPage';
 import { calculateTotals } from './utils/calculations';
 import { stampInvoice } from './utils/pdfStamper';
 import { numberToWords } from './utils/calculations';
@@ -48,7 +47,7 @@ function InvoiceWorkspace() {
   const [activeTab, setActiveTab] = useState(() => {
     const savedTab = localStorage.getItem('billing_mvp_active_tab');
     const restoredTab = savedTab === 'dashboard' ? 'overview' : savedTab || 'overview';
-    const availableTabs = ['overview', 'billing', 'generator', 'clients', 'records', 'projects'];
+    const availableTabs = ['overview', 'billing', 'generator', 'clients', 'projects'];
     if (!availableTabs.includes(restoredTab)) return 'overview';
     return restoredTab;
   });
@@ -79,7 +78,7 @@ function InvoiceWorkspace() {
   const previewRequestRef = useRef(0);
 
   const navigateToTab = (tab) => {
-    if (!['overview', 'billing', 'generator', 'clients', 'records', 'projects'].includes(tab)) return;
+    if (!['overview', 'billing', 'generator', 'clients', 'projects'].includes(tab)) return;
     setActiveTab(tab);
     localStorage.setItem('billing_mvp_active_tab', tab);
   };
@@ -829,30 +828,6 @@ function InvoiceWorkspace() {
 
           <ClientMoneyDashboard
             onNavigate={navigateToTab}
-            workspaceMode={workspaceMode}
-          />
-
-        ) : activeTab === 'records' ? (
-
-          <RecordsPage
-            onNavigate={navigateToTab}
-            onNewInvoice={client => {
-              if (client) {
-                setInvoiceData(prev => ({
-                  ...prev,
-                  clientId: client.id,
-                  clientName: client.client_name || '',
-                  clientGstin: client.gst_no || '',
-                  clientAddress: client.address || '',
-                  clientEmail: client.email || '',
-                  clientState: client.state || '',
-                  clientStateCode: client.state_code || '',
-                  clientPan: client.pan || '',
-                  clientPaymentTermsDays: Number(client.payment_terms_days) || 0,
-                }));
-              }
-              navigateToTab('generator');
-            }}
             workspaceMode={workspaceMode}
           />
 
